@@ -9,6 +9,7 @@ import be.heh.clipclap.offerings.BookedPeriodsProvider;
 import be.heh.clipclap.offerings.SlotUsageChecker;
 import be.heh.clipclap.users.UserApi;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,7 +51,7 @@ class AvailabilityService implements AvailabilityApi {
     AvailabilityService(AvailabilityRepository availability, OfferingRepository offerings,
                         CreatorProfileService creatorProfiles, UserApi userApi,
                         ObjectProvider<BookedPeriodsProvider> bookedPeriods,
-                        ObjectProvider<SlotUsageChecker> slotUsage, Clock offeringsClock) {
+                        ObjectProvider<SlotUsageChecker> slotUsage, @Qualifier("offeringsClock") Clock offeringsClock) {
         this.availability = availability;
         this.offerings = offerings;
         this.creatorProfiles = creatorProfiles;
