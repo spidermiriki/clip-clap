@@ -54,4 +54,10 @@ class BookingController {
                        @RequestBody(required = false) RefuseCommand command) {
         return bookingService.refuser(bookingId, currentUser.id(auth), command);
     }
+
+    /** Terminer (#37) : par le créateur concerné, bouton du tableau de bord (#38). */
+    @PostMapping("/{bookingId}/complete")
+    BookingView complete(Authentication auth, @PathVariable long bookingId) {
+        return bookingService.terminer(bookingId, currentUser.id(auth));
+    }
 }

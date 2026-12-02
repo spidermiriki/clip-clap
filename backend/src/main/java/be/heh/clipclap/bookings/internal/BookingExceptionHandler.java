@@ -30,6 +30,13 @@ class BookingExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(pd);
     }
 
+    @ExceptionHandler(BookingNotStartedException.class)
+    ResponseEntity<ProblemDetail> handleBookingNotStarted(BookingNotStartedException ex) {
+        var pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        pd.setTitle("Prestation pas encore commencée");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(pd);
+    }
+
     @ExceptionHandler(UnauthenticatedException.class)
     ResponseEntity<ProblemDetail> handleUnauthenticated(UnauthenticatedException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
