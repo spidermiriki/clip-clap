@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 import static org.springframework.http.HttpStatus.CREATED;
 
 @RestController
@@ -42,6 +44,12 @@ class BookingController {
     @GetMapping("/creator")
     CreatorBookings mine(Authentication auth) {
         return bookingService.listerPourCreateur(currentUser.id(auth));
+    }
+
+    /** Réservations du client connecté (#34), page « Mes réservations ». */
+    @GetMapping("/client")
+    List<BookingView> mesReservations(Authentication auth) {
+        return bookingService.listerPourClient(currentUser.id(auth));
     }
 
     @PostMapping("/{bookingId}/accept")

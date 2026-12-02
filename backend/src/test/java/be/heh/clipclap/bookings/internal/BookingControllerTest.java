@@ -236,6 +236,34 @@ class BookingControllerTest {
     }
 
     @Test
+    @WithMockUser(username = CLIENT_SUB)
+    void mesReservations_neRenvoieQueLesSiennes() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long tiersId = insertUser("tiers@bookings-controller.test", TIERS_SUB, "CLIENT");
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotMoi = insertSlot(creatorId, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slotTiers = insertSlot(creatorId, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+        bookingService.creer(clientId, new BookingCommand(offeringId, slotMoi, java.util.Set.of()));
+        bookingService.creer(tiersId, new BookingCommand(offeringId, slotTiers, java.util.Set.of()));
+
+        client.get().uri("/api/bookings/client")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(1)
+                .jsonPath("$[0].creator.displayName").isEqualTo("creator@bookings-controller.test")
+                .jsonPath("$[0].client.email").isEqualTo("client@bookings-controller.test");
+    }
+
+    @Test
+    void mesReservations_sansConnexion_renvoie401() {
+        client.get().uri("/api/bookings/client")
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
     @WithMockUser(username = CREATOR_SUB)
     void accept_parLeCreateurConcerne_renvoie200() {
         long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
