@@ -10,6 +10,7 @@ import be.heh.clipclap.creators.CreatorProfileService;
 import be.heh.clipclap.offerings.AvailabilityApi;
 import be.heh.clipclap.offerings.OfferingApi;
 import be.heh.clipclap.users.UserApi;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -58,7 +59,7 @@ class BookingServiceImpl {
 
     BookingServiceImpl(BookingRepository bookings, OfferingApi offeringApi, AvailabilityApi availabilityApi,
                        CreatorProfileService creatorProfiles, UserApi userApi, ApplicationEventPublisher events,
-                       Clock bookingsClock) {
+                       @Qualifier("bookingsClock") Clock bookingsClock) {
         this.bookings = bookings;
         this.offeringApi = offeringApi;
         this.availabilityApi = availabilityApi;

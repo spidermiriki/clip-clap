@@ -34,7 +34,7 @@ class BookingExpirationTest {
     static final Clock HORLOGE = Clock.fixed(Instant.parse("2027-06-15T12:00:00Z"), ZoneOffset.UTC);
     static final Duration SEPT_JOURS = Duration.ofDays(7);
 
-    @TestBean Clock bookingsClock;
+    @TestBean(name = "bookingsClock") Clock bookingsClock;
     @Autowired BookingServiceImpl service;
     @Autowired JdbcClient jdbc;
 
