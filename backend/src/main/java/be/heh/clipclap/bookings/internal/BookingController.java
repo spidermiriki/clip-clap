@@ -54,4 +54,10 @@ class BookingController {
                        @RequestBody(required = false) RefuseCommand command) {
         return bookingService.refuser(bookingId, currentUser.id(auth), command);
     }
+
+    /** Annuler (#35) : par le client concerné, gratuite dès 48 h avant le créneau, sinon tardive. */
+    @PostMapping("/{bookingId}/cancel")
+    BookingView cancel(Authentication auth, @PathVariable long bookingId) {
+        return bookingService.annuler(bookingId, currentUser.id(auth));
+    }
 }
