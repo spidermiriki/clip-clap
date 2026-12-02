@@ -120,12 +120,20 @@ class BookingRepository {
 
     /** Variante de {@link #updateStatusSiActuel(long, String, String)} qui fixe aussi le message de refus (#31). */
     boolean updateStatusSiActuel(long bookingId, String statutActuel, String nouveauStatut, String refusalMessage) {
+        return updateStatusSiActuel(bookingId, statutActuel, nouveauStatut, refusalMessage, false);
+    }
+
+    /** Variante qui fixe aussi l'annulation tardive (#35), à moins de 48 h du créneau. */
+    boolean updateStatusSiActuel(long bookingId, String statutActuel, String nouveauStatut, String refusalMessage,
+                                  boolean lateCancellation) {
         int lignesModifiees = jdbc.sql("""
-                UPDATE bookings SET status = :nouveauStatut, refusal_message = :refusalMessage
+                UPDATE bookings SET status = :nouveauStatut, refusal_message = :refusalMessage,
+                       late_cancellation = :lateCancellation
                 WHERE id = :bookingId AND status = :statutActuel
                 """)
                 .param("nouveauStatut", nouveauStatut)
                 .param("refusalMessage", refusalMessage)
+                .param("lateCancellation", lateCancellation)
                 .param("bookingId", bookingId)
                 .param("statutActuel", statutActuel)
                 .update();
@@ -170,7 +178,8 @@ class BookingRepository {
                 rs.getBigDecimal("total_price"),
                 rs.getString("status"),
                 toInstant(rs.getTimestamp("created_at")),
-                rs.getString("refusal_message")
+                rs.getString("refusal_message"),
+                rs.getBoolean("late_cancellation")
         );
     }
 

@@ -18,7 +18,8 @@ public record BookingView(
         SlotSummary slot,
         ClientSummary client,
         CreatorSummary creator,
-        String refusalMessage
+        String refusalMessage,
+        boolean lateCancellation
 ) {
     public record OfferingSummary(long id, String name) {}
 

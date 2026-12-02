@@ -12,5 +12,6 @@ public record Booking(
         BigDecimal totalPrice,
         String status,
         Instant createdAt,
-        String refusalMessage
+        String refusalMessage,
+        boolean lateCancellation
 ) {}

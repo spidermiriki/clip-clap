@@ -15,6 +15,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -97,11 +98,23 @@ class BookingServiceImpl {
 
     @Transactional
     Booking changerStatut(long bookingId, long actorId, String nouveauStatut) {
-        return changerStatut(bookingId, actorId, nouveauStatut, null);
+        return changerStatut(bookingId, actorId, nouveauStatut, null, false);
     }
 
     @Transactional
     Booking changerStatut(long bookingId, long actorId, String nouveauStatut, String refusalMessage) {
+        return changerStatut(bookingId, actorId, nouveauStatut, refusalMessage, false);
+    }
+
+    /**
+     * Surcharge qui fixe aussi l'annulation tardive (#35) ; {@code false} pour toute transition
+     * autre que l'annulation. Le statut et la libération du créneau (via {@code
+     * uq_bookings_slot_active}, qui ne porte que sur En attente/Confirmée) changent dans le même
+     * {@code UPDATE} : aucun état intermédiaire où l'un aurait changé sans l'autre.
+     */
+    @Transactional
+    Booking changerStatut(long bookingId, long actorId, String nouveauStatut, String refusalMessage,
+                          boolean lateCancellation) {
         Booking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
         String statutActuel = booking.status();
@@ -111,9 +124,10 @@ class BookingServiceImpl {
         }
 
         // La mise à jour porte elle-même la condition de statut (pas de verrou explicite) : si une
-        // requête concurrente a déjà changé le statut entre notre lecture et cette écriture, aucune
-        // ligne n'est modifiée et aucun historique n'est écrit pour cette transition.
-        if (!bookings.updateStatusSiActuel(bookingId, statutActuel, nouveauStatut, refusalMessage)) {
+        // requête concurrente — ou répétée (#35) — a déjà changé le statut entre notre lecture et
+        // cette écriture, aucune ligne n'est modifiée et aucun historique n'est écrit pour cette
+        // transition.
+        if (!bookings.updateStatusSiActuel(bookingId, statutActuel, nouveauStatut, refusalMessage, lateCancellation)) {
             String statutReel = bookings.findById(bookingId)
                     .orElseThrow(() -> new BookingNotFoundException(bookingId))
                     .status();
@@ -152,6 +166,35 @@ class BookingServiceImpl {
         }
         Booking booking = changerStatut(bookingId, actorId, "REFUSEE", message);
         return toViews(List.of(booking)).get(0);
+    }
+
+    /**
+     * Annuler (#35) : seul le client concerné peut annuler une demande En attente ou Confirmée.
+     * Gratuite à 48 h ou plus du créneau, enregistrée comme tardive en-dessous (visible du
+     * créateur via {@link BookingView#lateCancellation}) — dans les deux cas le statut passe à
+     * Annulée et le créneau redevient réservable.
+     */
+    @Transactional
+    BookingView annuler(long bookingId, long actorId) {
+        Booking avant = requireClient(bookingId, actorId);
+        Booking booking = changerStatut(bookingId, actorId, "ANNULEE", null, estTardive(avant));
+        return toViews(List.of(booking)).get(0);
+    }
+
+    /** À moins de 48 h du début du créneau (#35). Calculé côté serveur, jamais fourni par le client. */
+    private boolean estTardive(Booking booking) {
+        return availabilityApi.findSlot(booking.slotId())
+                .map(slot -> Duration.between(Instant.now(), slot.start().toInstant()).compareTo(Duration.ofHours(48)) < 0)
+                .orElse(false);
+    }
+
+    private Booking requireClient(long bookingId, long actorId) {
+        Booking booking = bookings.findById(bookingId)
+                .orElseThrow(() -> new BookingNotFoundException(bookingId));
+        if (booking.clientId() != actorId) {
+            throw new BookingAccessDeniedException();
+        }
+        return booking;
     }
 
     /** Réservations reçues par le créateur connecté (#31), avec le compte de chaque statut. */
@@ -215,6 +258,6 @@ class BookingServiceImpl {
                 id -> creatorProfiles.findByUserId(id).map(CreatorProfile::displayName).orElse(null));
         var creator = new BookingView.CreatorSummary(booking.creatorId(), displayName);
         return new BookingView(booking.id(), booking.status(), booking.totalPrice(), booking.createdAt(),
-                offering, slot, client, creator, booking.refusalMessage());
+                offering, slot, client, creator, booking.refusalMessage(), booking.lateCancellation());
     }
 }
