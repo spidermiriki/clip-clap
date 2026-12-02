@@ -44,3 +44,13 @@ const HEURE = new Intl.DateTimeFormat('fr-BE', { timeZone: 'Europe/Brussels', ho
 export function formatCreneau(start, end) {
   return `${JOUR.format(new Date(start))}, ${HEURE.format(new Date(start))} – ${HEURE.format(new Date(end))}`
 }
+
+/** Libellé affiché de chaque statut de réservation (#31, #34), dans l'ordre du cycle de vie. */
+export const STATUTS_RESERVATION = {
+  EN_ATTENTE: 'En attente',
+  CONFIRMEE: 'Confirmée',
+  REFUSEE: 'Refusée',
+  ANNULEE: 'Annulée',
+  EXPIREE: 'Expirée',
+  TERMINEE: 'Terminée',
+}

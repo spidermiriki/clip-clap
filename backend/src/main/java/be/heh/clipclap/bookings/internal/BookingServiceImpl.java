@@ -167,6 +167,11 @@ class BookingServiceImpl {
         return new CreatorBookings(counts, toViews(mine));
     }
 
+    /** Réservations du client connecté (#34), créneau croissant, sans créneau en dernier. */
+    List<BookingView> listerPourClient(long clientId) {
+        return toViews(bookings.findByClient(clientId));
+    }
+
     BookingDetail detail(long bookingId, long requesterId) {
         Booking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));

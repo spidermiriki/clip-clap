@@ -47,11 +47,12 @@ describe('App — navigation selon le rôle', () => {
     expect(screen.getByRole('link', { name: 'Mes albums' })).toHaveAttribute('href', '/mes-albums')
   })
 
-  it('un client ne voit pas les liens réservés aux créateurs', async () => {
+  it('un client voit « Mes réservations » mais pas les liens réservés aux créateurs', async () => {
     mockAuth = connecteAvecRole('CLIENT')
     renderApp()
 
     expect(await screen.findByRole('link', { name: 'Galerie' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mes réservations' })).toHaveAttribute('href', '/mes-reservations')
     expect(screen.queryByRole('link', { name: 'Tableau de bord' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Mon profil' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Mes albums' })).not.toBeInTheDocument()
