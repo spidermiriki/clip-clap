@@ -25,8 +25,9 @@ class UserService {
 	}
 
 	/**
-	 * Renvoie le compte local de l'utilisateur connecté. Le rôle vient du token, pas d'une
-	 * valeur par défaut : un nouvel inscrit sans rôle encore choisi n'est pas inséré en base
+	 * Renvoie le compte local de l'utilisateur connecté. Le rôle vient du token, ou à défaut de
+	 * userinfo à la création du compte (#146), jamais d'une valeur par défaut : un nouvel inscrit
+	 * sans rôle encore choisi n'est pas inséré en base
 	 * (la colonne {@code role} est {@code NOT NULL}) et reçoit un compte avec {@code role: null}.
 	 * Si le rôle du token diffère de celui enregistré, le token fait foi (le rôle se choisit
 	 * dans Zitadel) et la base est synchronisée.
@@ -45,12 +46,15 @@ class UserService {
 			return existant;
 		}
 
-		if (roleDuToken == null) {
+		// Compte absent : le rôle peut manquer au token (le projet Zitadel ne l'y ajoute pas
+		// toujours) alors qu'il est déjà choisi. Userinfo donne l'e-mail et le rôle en un appel (#146).
+		ZitadelUserInfoClient.UserInfo userInfo = userInfoClient.fetchUserInfo(jwt.getTokenValue());
+		String role = roleDuToken != null ? roleDuToken : userInfo.role();
+		if (role == null) {
+			// Inscription pas terminée : aucun rôle nulle part, rien n'est inséré
 			return new UserAccount(null, null, null, false);
 		}
-
-		String email = userInfoClient.fetchEmail(jwt.getTokenValue());
-		repository.upsertRole(sub, email, roleDuToken);
+		repository.upsertRole(sub, userInfo.email(), role);
 		return repository.findBySub(sub).orElseThrow();
 	}
 
@@ -70,7 +74,7 @@ class UserService {
 		String sub = jwt.getSubject();
 		String email = repository.findBySub(sub)
 			.map(UserAccount::email)
-			.orElseGet(() -> userInfoClient.fetchEmail(jwt.getTokenValue()));
+			.orElseGet(() -> userInfoClient.fetchUserInfo(jwt.getTokenValue()).email());
 
 		roleClient.assignRole(sub, roleChoisi);
 		repository.upsertRole(sub, email, roleChoisi);
@@ -79,17 +83,7 @@ class UserService {
 
 	/** Rôle à retenir si le token en porte plusieurs : ADMIN prime sur CREATOR puis CLIENT. */
 	private static String rolePrincipal(Jwt jwt) {
-		Set<String> roles = ZitadelRoleConverter.rolesFrom(jwt);
-		if (roles.contains("ADMIN")) {
-			return "ADMIN";
-		}
-		if (roles.contains("CREATOR")) {
-			return "CREATOR";
-		}
-		if (roles.contains("CLIENT")) {
-			return "CLIENT";
-		}
-		return null;
+		return ZitadelRoleConverter.rolePrincipal(ZitadelRoleConverter.rolesFrom(jwt));
 	}
 
 }
