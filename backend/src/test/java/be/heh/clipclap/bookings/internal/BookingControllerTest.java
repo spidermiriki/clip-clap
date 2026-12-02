@@ -348,6 +348,35 @@ class BookingControllerTest {
                 .expectStatus().isForbidden();
     }
 
+    /**
+     * Le client voit « Expirée » (#36, critère d'acceptation) via l'endpoint déjà accessible au
+     * client, {@code GET /api/bookings/{id}} — la page « Mes réservations » qui listera aussi ce
+     * statut est le travail de #34, pas encore mergée.
+     */
+    @Test
+    @WithMockUser(username = CLIENT_SUB)
+    void detail_apresExpirationAutomatique_leClientVoitExpiree() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotId = insertSlot(creatorId, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long bookingId = bookingService.creer(clientId, new BookingCommand(offeringId, slotId, java.util.Set.of())).id();
+        // Horloge réelle ici (pas de @TestBean dans cette classe) : une date largement dans le
+        // passé suffit à dépasser les 7 jours, sans figer le temps pour toute la classe.
+        jdbc.sql("UPDATE bookings SET created_at = :t WHERE id = :id")
+                .param("t", OffsetDateTime.parse("2020-01-01T00:00:00+00:00"))
+                .param("id", bookingId)
+                .update();
+
+        bookingService.expirerLesDemandesNonTraitees();
+
+        client.get().uri("/api/bookings/{id}", bookingId)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.booking.status").isEqualTo("EXPIREE");
+    }
+
     private long insertUser(String email, String sub, String role) {
         return jdbc.sql("INSERT INTO users (email, sub, role) VALUES (:email, :sub, :role) RETURNING id")
                 .param("email", email).param("sub", sub).param("role", role)

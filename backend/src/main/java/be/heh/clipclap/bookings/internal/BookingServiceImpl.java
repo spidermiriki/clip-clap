@@ -15,7 +15,11 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,21 +45,27 @@ class BookingServiceImpl {
             "CONFIRMEE", Set.of("ANNULEE", "TERMINEE")
     );
 
+    /** Délai au-delà duquel une demande non traitée expire automatiquement (#36, scénario 19). */
+    private static final Duration DELAI_EXPIRATION = Duration.ofDays(7);
+
     private final BookingRepository bookings;
     private final OfferingApi offeringApi;
     private final AvailabilityApi availabilityApi;
     private final CreatorProfileService creatorProfiles;
     private final UserApi userApi;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
     BookingServiceImpl(BookingRepository bookings, OfferingApi offeringApi, AvailabilityApi availabilityApi,
-                       CreatorProfileService creatorProfiles, UserApi userApi, ApplicationEventPublisher events) {
+                       CreatorProfileService creatorProfiles, UserApi userApi, ApplicationEventPublisher events,
+                       Clock bookingsClock) {
         this.bookings = bookings;
         this.offeringApi = offeringApi;
         this.availabilityApi = availabilityApi;
         this.creatorProfiles = creatorProfiles;
         this.userApi = userApi;
         this.events = events;
+        this.clock = bookingsClock;
     }
 
     @Transactional
@@ -96,12 +106,13 @@ class BookingServiceImpl {
     }
 
     @Transactional
-    Booking changerStatut(long bookingId, long actorId, String nouveauStatut) {
+    Booking changerStatut(long bookingId, Long actorId, String nouveauStatut) {
         return changerStatut(bookingId, actorId, nouveauStatut, null);
     }
 
+    /** {@code actorId} est {@code null} pour une transition automatique (expiration, #36). */
     @Transactional
-    Booking changerStatut(long bookingId, long actorId, String nouveauStatut, String refusalMessage) {
+    Booking changerStatut(long bookingId, Long actorId, String nouveauStatut, String refusalMessage) {
         Booking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
         String statutActuel = booking.status();
@@ -152,6 +163,33 @@ class BookingServiceImpl {
         }
         Booking booking = changerStatut(bookingId, actorId, "REFUSEE", message);
         return toViews(List.of(booking)).get(0);
+    }
+
+    /**
+     * Expiration automatique (#36, scénario 19) : toute demande En attente depuis au moins
+     * {@link #DELAI_EXPIRATION}, appelée par {@code BookingExpirationScheduler}. {@code actorId}
+     * vaut {@code null} (aucun utilisateur ne déclenche cette transition).
+     * <p>
+     * Pas de {@code @Transactional} sur cette méthode elle-même : chaque {@link #changerStatut}
+     * garde sa propre transaction, pour qu'une erreur sur une réservation n'annule pas celles déjà
+     * expirées dans le même passage. Idempotente — relancer ce job ne modifie plus les demandes
+     * déjà expirées (la lecture ne renvoie que celles encore En attente) ni celles traitées par le
+     * créateur entre-temps (la garde par statut de {@code changerStatut}, déjà utilisée pour la
+     * concurrence, rejette alors la transition au lieu d'écraser sa décision).
+     */
+    int expirerLesDemandesNonTraitees() {
+        OffsetDateTime seuil = OffsetDateTime.ofInstant(clock.instant().minus(DELAI_EXPIRATION), ZoneOffset.UTC);
+        int expirees = 0;
+        for (long bookingId : bookings.findEnAttenteCreeesAuPlusTard(seuil)) {
+            try {
+                changerStatut(bookingId, null, "EXPIREE");
+                expirees++;
+            } catch (InvalidBookingTransitionException e) {
+                // Déjà traitée (acceptée/refusée/annulée) entre la lecture ci-dessus et cette
+                // écriture : la décision du créateur ou du client est préservée, pas une erreur.
+            }
+        }
+        return expirees;
     }
 
     /** Réservations reçues par le créateur connecté (#31), avec le compte de chaque statut. */
