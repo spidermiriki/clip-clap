@@ -67,20 +67,36 @@ class UserControllerIT {
 	}
 
 	@Test
-	void me_sansRoleDansLeToken_neCreePasDeCompte() {
+	void me_aucunRoleNiDansLeTokenNiDansUserinfo_neCreePasDeCompte() {
 		givenToken("token-carla", "sub-carla");
+		when(userInfoClient.fetchUserInfo("token-carla")).thenReturn(new ZitadelUserInfoClient.UserInfo("carla@example.com", null));
 
 		UserAccount account = callMe("token-carla");
 
 		assertThat(account.id()).isNull();
 		assertThat(account.role()).isNull();
 		assertThat(countUsersWithSub("sub-carla")).isZero();
+		verify(userInfoClient, times(1)).fetchUserInfo("token-carla");
+	}
+
+	@Test
+	void me_tokenSansRoleMaisRoleDansUserinfo_creeLeCompte() {
+		// #146 : rôle déjà choisi dans Zitadel, mais absent du token d'accès
+		givenToken("token-mona", "sub-mona");
+		when(userInfoClient.fetchUserInfo("token-mona")).thenReturn(new ZitadelUserInfoClient.UserInfo("mona@example.com", "CLIENT"));
+
+		UserAccount account = callMe("token-mona");
+
+		assertThat(account.id()).isNotNull();
+		assertThat(account.email()).isEqualTo("mona@example.com");
+		assertThat(account.role()).isEqualTo("CLIENT");
+		assertThat(countUsersWithSub("sub-mona")).isEqualTo(1);
 	}
 
 	@Test
 	void me_premiereConnexionAvecRole_creeLeCompte() {
 		givenToken("token-carla", "sub-carla", "CLIENT");
-		when(userInfoClient.fetchEmail("token-carla")).thenReturn("carla@example.com");
+		when(userInfoClient.fetchUserInfo("token-carla")).thenReturn(new ZitadelUserInfoClient.UserInfo("carla@example.com", null));
 
 		UserAccount account = callMe("token-carla");
 
@@ -90,22 +106,32 @@ class UserControllerIT {
 	}
 
 	@Test
+	void me_roleDansLeToken_faitFoiSurCeluiDeUserinfo() {
+		givenToken("token-nora", "sub-nora", "CREATOR");
+		when(userInfoClient.fetchUserInfo("token-nora")).thenReturn(new ZitadelUserInfoClient.UserInfo("nora@example.com", "CLIENT"));
+
+		UserAccount account = callMe("token-nora");
+
+		assertThat(account.role()).isEqualTo("CREATOR");
+	}
+
+	@Test
 	void me_connexionSuivante_neCreePasDeDoublon() {
 		givenToken("token-david", "sub-david", "CREATOR");
-		when(userInfoClient.fetchEmail(anyString())).thenReturn("david@example.com");
+		when(userInfoClient.fetchUserInfo(anyString())).thenReturn(new ZitadelUserInfoClient.UserInfo("david@example.com", null));
 
 		Long firstId = callMe("token-david").id();
 		Long secondId = callMe("token-david").id();
 
 		assertThat(secondId).isEqualTo(firstId);
 		assertThat(countUsersWithSub("sub-david")).isEqualTo(1);
-		verify(userInfoClient, times(1)).fetchEmail(anyString());
+		verify(userInfoClient, times(1)).fetchUserInfo(anyString());
 	}
 
 	@Test
 	void choisirRole_nouvelInscritClient_attribueLeRoleEtCreeLeCompte() {
 		givenToken("token-emma", "sub-emma");
-		when(userInfoClient.fetchEmail("token-emma")).thenReturn("emma@example.com");
+		when(userInfoClient.fetchUserInfo("token-emma")).thenReturn(new ZitadelUserInfoClient.UserInfo("emma@example.com", null));
 
 		UserAccount account = callChoisirRole("token-emma", "CLIENT")
 			.expectStatus().isOk()
@@ -122,7 +148,7 @@ class UserControllerIT {
 	@Test
 	void choisirRole_nouvelInscritCreateur_attribueLeRoleEtCreeLeCompte() {
 		givenToken("token-felix", "sub-felix");
-		when(userInfoClient.fetchEmail("token-felix")).thenReturn("felix@example.com");
+		when(userInfoClient.fetchUserInfo("token-felix")).thenReturn(new ZitadelUserInfoClient.UserInfo("felix@example.com", null));
 
 		UserAccount account = callChoisirRole("token-felix", "CREATOR")
 			.expectStatus().isOk()

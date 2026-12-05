@@ -40,14 +40,36 @@ class ZitadelRoleConverter implements Converter<Jwt, AbstractAuthenticationToken
 	 * claim de rôles est absent.
 	 */
 	static Set<String> rolesFrom(Jwt jwt) {
+		return rolesFrom(jwt.getClaims());
+	}
+
+	/**
+	 * Rôles Zitadel connus parmi ces claims : ceux d'un token ou de la réponse userinfo (#146),
+	 * qui utilisent les mêmes noms de claims. Vide si le claim de rôles est absent.
+	 */
+	static Set<String> rolesFrom(Map<String, Object> claims) {
 		Set<String> roles = new HashSet<>();
-		jwt.getClaims().forEach((nom, valeur) -> {
+		claims.forEach((nom, valeur) -> {
 			if (estUnClaimDeRoles(nom) && valeur instanceof Map<?, ?> rolesDuClaim) {
 				rolesDuClaim.keySet().forEach(cle -> roles.add(cle.toString()));
 			}
 		});
 		roles.retainAll(ROLES_CONNUS);
 		return roles;
+	}
+
+	/** Rôle à retenir s'il y en a plusieurs : ADMIN prime sur CREATOR puis CLIENT ; null si aucun. */
+	static String rolePrincipal(Set<String> roles) {
+		if (roles.contains("ADMIN")) {
+			return "ADMIN";
+		}
+		if (roles.contains("CREATOR")) {
+			return "CREATOR";
+		}
+		if (roles.contains("CLIENT")) {
+			return "CLIENT";
+		}
+		return null;
 	}
 
 	private static boolean estUnClaimDeRoles(String nomDuClaim) {
