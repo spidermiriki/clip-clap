@@ -23,6 +23,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -168,8 +169,10 @@ class BookingServiceImpl {
 
     /**
      * Expiration automatique (#36, scénario 19) : toute demande En attente depuis au moins
-     * {@link #DELAI_EXPIRATION}, appelée par {@code BookingExpirationScheduler}. {@code actorId}
-     * vaut {@code null} (aucun utilisateur ne déclenche cette transition).
+     * {@link #DELAI_EXPIRATION}, ou dont le créneau a déjà commencé (revue de #144 reprise sur
+     * #150 : « accepter une demande dont le créneau est déjà passé reste possible » devait être
+     * traité ici). Appelée par {@code BookingExpirationScheduler}. {@code actorId} vaut
+     * {@code null} (aucun utilisateur ne déclenche cette transition).
      * <p>
      * Pas de {@code @Transactional} sur cette méthode elle-même : chaque {@link #changerStatut}
      * garde sa propre transaction, pour qu'une erreur sur une réservation n'annule pas celles déjà
@@ -179,9 +182,13 @@ class BookingServiceImpl {
      * concurrence, rejette alors la transition au lieu d'écraser sa décision).
      */
     int expirerLesDemandesNonTraitees() {
-        OffsetDateTime seuil = OffsetDateTime.ofInstant(clock.instant().minus(DELAI_EXPIRATION), ZoneOffset.UTC);
+        Instant maintenant = clock.instant();
+        OffsetDateTime seuilAnciennete = OffsetDateTime.ofInstant(maintenant.minus(DELAI_EXPIRATION), ZoneOffset.UTC);
+        OffsetDateTime seuilCreneauCommence = OffsetDateTime.ofInstant(maintenant, ZoneOffset.UTC);
+        Set<Long> aExpirer = new LinkedHashSet<>(bookings.findEnAttenteCreeesAuPlusTard(seuilAnciennete));
+        aExpirer.addAll(bookings.findEnAttenteCreneauCommenceAvant(seuilCreneauCommence));
         int expirees = 0;
-        for (long bookingId : bookings.findEnAttenteCreeesAuPlusTard(seuil)) {
+        for (long bookingId : aExpirer) {
             try {
                 changerStatut(bookingId, null, "EXPIREE");
                 expirees++;
@@ -191,6 +198,38 @@ class BookingServiceImpl {
             }
         }
         return expirees;
+    }
+
+    /**
+     * Terminer (#37) : seul le créateur concerné peut clôturer une prestation Confirmée, à partir
+     * de l'heure de début du créneau. Ouvre la période d'avis de 30 jours (reputation, v0.3) via
+     * {@link BookingView#completedAt}. Le contrôle de statut est fait ici, avant celui du créneau,
+     * pour que l'erreur renvoyée corresponde toujours à la première condition violée (409
+     * « transition invalide » avant 409 « pas encore commencée »), quel que soit l'état du créneau.
+     */
+    @Transactional
+    BookingView terminer(long bookingId, long actorId) {
+        Booking avant = requireCreateur(bookingId, actorId);
+        if (!"CONFIRMEE".equals(avant.status())) {
+            throw new InvalidBookingTransitionException(avant.status(), "TERMINEE");
+        }
+        requireCreneauCommence(avant);
+        Booking booking = changerStatut(bookingId, actorId, "TERMINEE");
+        return toViews(List.of(booking)).get(0);
+    }
+
+    /**
+     * {@code slotId} est garanti non nul ici : {@code SlotUsageChecker} empêche de supprimer le
+     * créneau d'une réservation active (En attente/Confirmée, #133). Si jamais il restait
+     * introuvable, la clôture est autorisée plutôt que bloquée par une vérification devenue
+     * impossible à faire (même raisonnement que {@code estTardive} en #35).
+     */
+    private void requireCreneauCommence(Booking booking) {
+        availabilityApi.findSlot(booking.slotId()).ifPresent(slot -> {
+            if (slot.start().toInstant().isAfter(clock.instant())) {
+                throw new BookingNotStartedException(booking.id());
+            }
+        });
     }
 
     /** Réservations reçues par le créateur connecté (#31), avec le compte de chaque statut. */
@@ -204,6 +243,11 @@ class BookingServiceImpl {
             counts.merge(booking.status(), 1L, Long::sum);
         }
         return new CreatorBookings(counts, toViews(mine));
+    }
+
+    /** Réservations du client connecté (#34), créneau croissant, sans créneau en dernier. */
+    List<BookingView> listerPourClient(long clientId) {
+        return toViews(bookings.findByClient(clientId));
     }
 
     BookingDetail detail(long bookingId, long requesterId) {
@@ -253,7 +297,13 @@ class BookingServiceImpl {
         String displayName = displayNames.computeIfAbsent(booking.creatorId(),
                 id -> creatorProfiles.findByUserId(id).map(CreatorProfile::displayName).orElse(null));
         var creator = new BookingView.CreatorSummary(booking.creatorId(), displayName);
+        // Une seule ligne d'historique peut avoir new_status = 'TERMINEE' (transition unique,
+        // terminale : aucune sortie depuis TERMINEE dans TRANSITIONS_AUTORISEES) — inutile de
+        // chercher plus loin que la première trouvée.
+        Instant completedAt = "TERMINEE".equals(booking.status())
+                ? bookings.findCompletedAt(booking.id()).orElse(null)
+                : null;
         return new BookingView(booking.id(), booking.status(), booking.totalPrice(), booking.createdAt(),
-                offering, slot, client, creator, booking.refusalMessage());
+                offering, slot, client, creator, booking.refusalMessage(), completedAt);
     }
 }

@@ -236,6 +236,34 @@ class BookingControllerTest {
     }
 
     @Test
+    @WithMockUser(username = CLIENT_SUB)
+    void mesReservations_neRenvoieQueLesSiennes() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long tiersId = insertUser("tiers@bookings-controller.test", TIERS_SUB, "CLIENT");
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotMoi = insertSlot(creatorId, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slotTiers = insertSlot(creatorId, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+        bookingService.creer(clientId, new BookingCommand(offeringId, slotMoi, java.util.Set.of()));
+        bookingService.creer(tiersId, new BookingCommand(offeringId, slotTiers, java.util.Set.of()));
+
+        client.get().uri("/api/bookings/client")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(1)
+                .jsonPath("$[0].creator.displayName").isEqualTo("creator@bookings-controller.test")
+                .jsonPath("$[0].client.email").isEqualTo("client@bookings-controller.test");
+    }
+
+    @Test
+    void mesReservations_sansConnexion_renvoie401() {
+        client.get().uri("/api/bookings/client")
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
     @WithMockUser(username = CREATOR_SUB)
     void accept_parLeCreateurConcerne_renvoie200() {
         long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
@@ -351,7 +379,7 @@ class BookingControllerTest {
     /**
      * Le client voit « Expirée » (#36, critère d'acceptation) via l'endpoint déjà accessible au
      * client, {@code GET /api/bookings/{id}} — la page « Mes réservations » qui listera aussi ce
-     * statut est le travail de #34, pas encore mergée.
+     * statut est le travail de #34, mergée depuis sur main.
      */
     @Test
     @WithMockUser(username = CLIENT_SUB)
@@ -375,6 +403,96 @@ class BookingControllerTest {
                 .expectStatus().isOk()
                 .expectBody()
                 .jsonPath("$.booking.status").isEqualTo("EXPIREE");
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR_SUB)
+    void complete_parLeCreateurConcerneApresLeDebutDuCreneau_renvoie200AvecCompletedAt() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        // Créé sur un créneau futur (sinon rejeté par isBookable, #30), reculé après coup dans le
+        // passé réel (pas d'horloge figée dans cette classe) : le créneau a forcément commencé
+        // avant l'heure système réelle du test.
+        long slotId = insertSlot(creatorId, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long bookingId = bookingService.creer(clientId, new BookingCommand(offeringId, slotId, java.util.Set.of())).id();
+        bookingService.changerStatut(bookingId, creatorId, "CONFIRMEE");
+        reculerLeCreneauDansLePasse(slotId);
+
+        client.post().uri("/api/bookings/{id}/complete", bookingId)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo("TERMINEE")
+                .jsonPath("$.completedAt").exists();
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR_SUB)
+    void complete_avantLeDebutDuCreneau_renvoie409() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotId = insertSlot(creatorId, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long bookingId = bookingService.creer(clientId, new BookingCommand(offeringId, slotId, java.util.Set.of())).id();
+        bookingService.changerStatut(bookingId, creatorId, "CONFIRMEE");
+
+        client.post().uri("/api/bookings/{id}/complete", bookingId)
+                .exchange()
+                .expectStatus().isEqualTo(org.springframework.http.HttpStatus.CONFLICT)
+                .expectBody().jsonPath("$.title").isEqualTo("Prestation pas encore commencée");
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR_SUB)
+    void complete_reservationPasConfirmee_renvoie409() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotId = insertSlot(creatorId, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long bookingId = bookingService.creer(clientId, new BookingCommand(offeringId, slotId, java.util.Set.of())).id();
+        reculerLeCreneauDansLePasse(slotId);
+
+        client.post().uri("/api/bookings/{id}/complete", bookingId)
+                .exchange()
+                .expectStatus().isEqualTo(org.springframework.http.HttpStatus.CONFLICT)
+                .expectBody().jsonPath("$.title").isEqualTo("Transition invalide");
+    }
+
+    @Test
+    @WithMockUser(username = TIERS_SUB)
+    void complete_parUnTiers_renvoie403() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        insertUser("tiers@bookings-controller.test", TIERS_SUB, "CLIENT");
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotId = insertSlot(creatorId, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long bookingId = bookingService.creer(clientId, new BookingCommand(offeringId, slotId, java.util.Set.of())).id();
+        bookingService.changerStatut(bookingId, creatorId, "CONFIRMEE");
+        reculerLeCreneauDansLePasse(slotId);
+
+        client.post().uri("/api/bookings/{id}/complete", bookingId)
+                .exchange()
+                .expectStatus().isForbidden()
+                .expectBody().jsonPath("$.title").isEqualTo("Accès refusé");
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR_SUB)
+    void complete_reservationInconnue_renvoie404() {
+        insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+
+        client.post().uri("/api/bookings/{id}/complete", 999_999)
+                .exchange()
+                .expectStatus().isNotFound()
+                .expectBody().jsonPath("$.title").isEqualTo("Réservation introuvable");
+    }
+
+    @Test
+    void complete_sansConnexion_renvoie401() {
+        client.post().uri("/api/bookings/{id}/complete", 1)
+                .exchange()
+                .expectStatus().isUnauthorized();
     }
 
     private long insertUser(String email, String sub, String role) {
@@ -418,5 +536,18 @@ class BookingControllerTest {
                 .param("d", OffsetDateTime.parse(startsAt))
                 .param("f", OffsetDateTime.parse(endsAt))
                 .query(Long.class).single();
+    }
+
+    /**
+     * Recule un créneau dans le passé réel, après la réservation (#37) : {@code isBookable}
+     * (#30) refuse un créneau déjà passé à la création, donc toujours créer sur un créneau futur
+     * puis reculer ses horaires une fois la réservation faite.
+     */
+    private void reculerLeCreneauDansLePasse(long slotId) {
+        jdbc.sql("UPDATE availability_slots SET starts_at = :d, ends_at = :f WHERE id = :id")
+                .param("d", OffsetDateTime.parse("2020-01-01T09:00+00:00"))
+                .param("f", OffsetDateTime.parse("2020-01-01T10:00+00:00"))
+                .param("id", slotId)
+                .update();
     }
 }

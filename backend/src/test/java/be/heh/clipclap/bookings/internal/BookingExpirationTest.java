@@ -148,6 +148,43 @@ class BookingExpirationTest {
         assertThat(service.detail(booking.id(), client).historique()).hasSize(2);
     }
 
+    /**
+     * Revue de #144 reprise sur #150 : « accepter une demande dont le créneau est déjà passé
+     * reste possible » — une demande dont le créneau a déjà commencé expire désormais même avant
+     * {@link #SEPT_JOURS}.
+     */
+    @Test
+    void expirerLesDemandesNonTraitees_creneauDejaCommence_expireAvant7Jours() {
+        long client = insertUser("client@expiration.test", "sub-client-exp8", "CLIENT");
+        long creator = insertCreator("creator@expiration.test", "sub-creator-exp8");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+        setCreatedAt(booking.id(), Duration.ofHours(1));
+        demarrerLeCreneau(slot, HORLOGE.instant().minusSeconds(1));
+
+        int expirees = service.expirerLesDemandesNonTraitees();
+
+        assertThat(expirees).isEqualTo(1);
+        assertThat(detailStatus(booking.id(), client)).isEqualTo("EXPIREE");
+    }
+
+    @Test
+    void expirerLesDemandesNonTraitees_creneauPasEncoreCommence_neLaTouchePas() {
+        long client = insertUser("client@expiration.test", "sub-client-exp9", "CLIENT");
+        long creator = insertCreator("creator@expiration.test", "sub-creator-exp9");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+        setCreatedAt(booking.id(), Duration.ofHours(1));
+        demarrerLeCreneau(slot, HORLOGE.instant().plusSeconds(1));
+
+        int expirees = service.expirerLesDemandesNonTraitees();
+
+        assertThat(expirees).isZero();
+        assertThat(detailStatus(booking.id(), client)).isEqualTo("EN_ATTENTE");
+    }
+
     @Test
     void expirerLesDemandesNonTraitees_libereLeCreneauPourUneNouvelleReservation() {
         long premierClient = insertUser("premier@expiration.test", "sub-premier-exp7", "CLIENT");
@@ -174,6 +211,15 @@ class BookingExpirationTest {
         jdbc.sql("UPDATE bookings SET created_at = :t WHERE id = :id")
                 .param("t", OffsetDateTime.ofInstant(HORLOGE.instant().minus(anciennete), ZoneOffset.UTC))
                 .param("id", bookingId)
+                .update();
+    }
+
+    /** Déplace un créneau pour qu'il commence à {@code debut} (durée d'une heure conservée). */
+    private void demarrerLeCreneau(long slotId, Instant debut) {
+        jdbc.sql("UPDATE availability_slots SET starts_at = :d, ends_at = :f WHERE id = :id")
+                .param("d", OffsetDateTime.ofInstant(debut, ZoneOffset.UTC))
+                .param("f", OffsetDateTime.ofInstant(debut.plus(Duration.ofHours(1)), ZoneOffset.UTC))
+                .param("id", slotId)
                 .update();
     }
 
