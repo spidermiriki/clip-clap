@@ -85,13 +85,13 @@ describe('creatorBookings (contrat de #31)', () => {
     expect(options.body).toBeUndefined()
   })
 
-  it('remonte les deux 409 du passage à « Terminée »', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reponse(409, { title: 'Transition invalide', detail: 'Transition interdite : ANNULEE → TERMINEE' })))
+  it('remonte les deux 409 du passage à « Terminée » (messages réels de #151)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => reponse(409, { title: 'Transition invalide', detail: 'Transition de statut invalide : ANNULEE → TERMINEE' })))
     await expect(completeBooking(13, 'jeton'))
-      .rejects.toEqual({ status: 409, message: 'Transition interdite : ANNULEE → TERMINEE' })
+      .rejects.toEqual({ status: 409, message: 'Transition de statut invalide : ANNULEE → TERMINEE' })
 
-    vi.stubGlobal('fetch', vi.fn(async () => reponse(409, { title: 'Prestation pas encore commencée' })))
+    vi.stubGlobal('fetch', vi.fn(async () => reponse(409, { title: 'Prestation pas encore commencée', detail: 'Prestation pas encore commencée : 13' })))
     await expect(completeBooking(13, 'jeton'))
-      .rejects.toEqual({ status: 409, message: 'Prestation pas encore commencée' })
+      .rejects.toEqual({ status: 409, message: 'Prestation pas encore commencée : 13' })
   })
 })

@@ -237,8 +237,8 @@ describe('TableauDeBord : « Marquer comme terminée » (#38, API de #37)', () =
   })
 
   it.each([
-    ['Transition interdite : ANNULEE → TERMINEE'],
-    ['Prestation pas encore commencée'],
+    ['Transition de statut invalide : ANNULEE → TERMINEE'],
+    ['Prestation pas encore commencée : 20'],
   ])('affiche le 409 du backend (« %s ») et recharge la liste', async (message) => {
     vi.mocked(completeBooking).mockRejectedValue({ status: 409, message })
     render(<TableauDeBord />)
