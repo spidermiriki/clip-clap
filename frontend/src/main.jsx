@@ -11,6 +11,7 @@ import BackOffice from './pages/BackOffice.jsx'
 import MesAlbums from './pages/MesAlbums.jsx'
 import MesDisponibilites from './pages/MesDisponibilites.jsx'
 import MesPrestations from './pages/MesPrestations.jsx'
+import MesReservations from './pages/MesReservations.jsx'
 import MonProfilCreateur from './pages/MonProfilCreateur.jsx'
 import ProfilPublic from './pages/ProfilPublic.jsx'
 import Reservation from './pages/Reservation.jsx'
@@ -40,6 +41,14 @@ createRoot(document.getElementById('root')).render(
               element={(
                 <ProtectedRoute roles={['CREATOR']}>
                   <TableauDeBord />
+                </ProtectedRoute>
+              )}
+            />
+            <Route
+              path="mes-reservations"
+              element={(
+                <ProtectedRoute roles={['CLIENT']}>
+                  <MesReservations />
                 </ProtectedRoute>
               )}
             />

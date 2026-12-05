@@ -108,6 +108,20 @@ class BookingRepository {
                 .list();
     }
 
+    /** Réservations de ce client (#34), créneau croissant, sans créneau en dernier. */
+    List<Booking> findByClient(long clientId) {
+        return jdbc.sql("""
+                SELECT b.*
+                FROM bookings b
+                LEFT JOIN availability_slots s ON s.id = b.slot_id
+                WHERE b.client_id = :clientId
+                ORDER BY s.starts_at ASC NULLS LAST
+                """)
+                .param("clientId", clientId)
+                .query(BookingRepository::mapBooking)
+                .list();
+    }
+
     /**
      * Transition conditionnée par le statut lu : la condition {@code AND status = :statutActuel}
      * porte l'exclusion mutuelle jusque dans la requête, sans verrou explicite. Renvoie {@code false}
