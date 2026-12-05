@@ -160,11 +160,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_bookings_slot_active ON bookings (slot_id)
 CREATE TABLE IF NOT EXISTS booking_status_history (
     id              BIGSERIAL   PRIMARY KEY,
     booking_id      BIGINT      NOT NULL REFERENCES bookings (id) ON DELETE CASCADE,
-    actor_id        BIGINT      NOT NULL REFERENCES users (id),
+    actor_id        BIGINT      REFERENCES users (id),
     -- NULL pour la première entrée (création de la réservation)
     previous_status VARCHAR(20) CHECK (previous_status IN ('EN_ATTENTE', 'CONFIRMEE', 'REFUSEE', 'ANNULEE', 'EXPIREE', 'TERMINEE')),
     new_status      VARCHAR(20) NOT NULL CHECK (new_status IN ('EN_ATTENTE', 'CONFIRMEE', 'REFUSEE', 'ANNULEE', 'EXPIREE', 'TERMINEE')),
     changed_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- actor_id devient facultatif (#36) : NULL pour une transition automatique (expiration), pas
+-- déclenchée par un utilisateur. Rejouable à chaque démarrage, y compris sur une base déjà créée
+-- avant #36 avec la contrainte NOT NULL d'origine.
+ALTER TABLE booking_status_history ALTER COLUMN actor_id DROP NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_booking_status_history_booking ON booking_status_history (booking_id);
