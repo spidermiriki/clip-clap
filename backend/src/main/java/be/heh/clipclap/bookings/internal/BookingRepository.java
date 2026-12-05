@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -158,6 +159,17 @@ class BookingRepository {
                 .update();
     }
 
+    /** Instant du passage à Terminée (#37), pour {@code BookingView.completedAt} ; vide sinon. */
+    Optional<Instant> findCompletedAt(long bookingId) {
+        return jdbc.sql("""
+                SELECT changed_at FROM booking_status_history
+                WHERE booking_id = :bookingId AND new_status = 'TERMINEE'
+                """)
+                .param("bookingId", bookingId)
+                .query((rs, rowNum) -> toInstant(rs.getTimestamp("changed_at")))
+                .optional();
+    }
+
     /** Historique du plus ancien au plus récent (ordre chronologique stable). */
     List<BookingStatusChange> findHistory(long bookingId) {
         return jdbc.sql("""
@@ -197,7 +209,7 @@ class BookingRepository {
         );
     }
 
-    private static java.time.Instant toInstant(Timestamp timestamp) {
+    private static Instant toInstant(Timestamp timestamp) {
         return timestamp == null ? null : timestamp.toInstant();
     }
 }
