@@ -10,11 +10,13 @@ import be.heh.clipclap.creators.CreatorProfileService;
 import be.heh.clipclap.offerings.AvailabilityApi;
 import be.heh.clipclap.offerings.OfferingApi;
 import be.heh.clipclap.users.UserApi;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -47,15 +49,18 @@ class BookingServiceImpl {
     private final CreatorProfileService creatorProfiles;
     private final UserApi userApi;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
     BookingServiceImpl(BookingRepository bookings, OfferingApi offeringApi, AvailabilityApi availabilityApi,
-                       CreatorProfileService creatorProfiles, UserApi userApi, ApplicationEventPublisher events) {
+                       CreatorProfileService creatorProfiles, UserApi userApi, ApplicationEventPublisher events,
+                       @Qualifier("bookingsClock") Clock bookingsClock) {
         this.bookings = bookings;
         this.offeringApi = offeringApi;
         this.availabilityApi = availabilityApi;
         this.creatorProfiles = creatorProfiles;
         this.userApi = userApi;
         this.events = events;
+        this.clock = bookingsClock;
     }
 
     @Transactional
@@ -154,6 +159,38 @@ class BookingServiceImpl {
         return toViews(List.of(booking)).get(0);
     }
 
+    /**
+     * Terminer (#37) : seul le créateur concerné peut clôturer une prestation Confirmée, à partir
+     * de l'heure de début du créneau. Ouvre la période d'avis de 30 jours (reputation, v0.3) via
+     * {@link BookingView#completedAt}. Le contrôle de statut est fait ici, avant celui du créneau,
+     * pour que l'erreur renvoyée corresponde toujours à la première condition violée (409
+     * « transition invalide » avant 409 « pas encore commencée »), quel que soit l'état du créneau.
+     */
+    @Transactional
+    BookingView terminer(long bookingId, long actorId) {
+        Booking avant = requireCreateur(bookingId, actorId);
+        if (!"CONFIRMEE".equals(avant.status())) {
+            throw new InvalidBookingTransitionException(avant.status(), "TERMINEE");
+        }
+        requireCreneauCommence(avant);
+        Booking booking = changerStatut(bookingId, actorId, "TERMINEE");
+        return toViews(List.of(booking)).get(0);
+    }
+
+    /**
+     * {@code slotId} est garanti non nul ici : {@code SlotUsageChecker} empêche de supprimer le
+     * créneau d'une réservation active (En attente/Confirmée, #133). Si jamais il restait
+     * introuvable, la clôture est autorisée plutôt que bloquée par une vérification devenue
+     * impossible à faire (même raisonnement que {@code estTardive} en #35).
+     */
+    private void requireCreneauCommence(Booking booking) {
+        availabilityApi.findSlot(booking.slotId()).ifPresent(slot -> {
+            if (slot.start().toInstant().isAfter(clock.instant())) {
+                throw new BookingNotStartedException(booking.id());
+            }
+        });
+    }
+
     /** Réservations reçues par le créateur connecté (#31), avec le compte de chaque statut. */
     CreatorBookings listerPourCreateur(long creatorId) {
         List<Booking> mine = bookings.findByCreator(creatorId);
@@ -165,6 +202,11 @@ class BookingServiceImpl {
             counts.merge(booking.status(), 1L, Long::sum);
         }
         return new CreatorBookings(counts, toViews(mine));
+    }
+
+    /** Réservations du client connecté (#34), créneau croissant, sans créneau en dernier. */
+    List<BookingView> listerPourClient(long clientId) {
+        return toViews(bookings.findByClient(clientId));
     }
 
     BookingDetail detail(long bookingId, long requesterId) {
@@ -214,7 +256,13 @@ class BookingServiceImpl {
         String displayName = displayNames.computeIfAbsent(booking.creatorId(),
                 id -> creatorProfiles.findByUserId(id).map(CreatorProfile::displayName).orElse(null));
         var creator = new BookingView.CreatorSummary(booking.creatorId(), displayName);
+        // Une seule ligne d'historique peut avoir new_status = 'TERMINEE' (transition unique,
+        // terminale : aucune sortie depuis TERMINEE dans TRANSITIONS_AUTORISEES) — inutile de
+        // chercher plus loin que la première trouvée.
+        Instant completedAt = "TERMINEE".equals(booking.status())
+                ? bookings.findCompletedAt(booking.id()).orElse(null)
+                : null;
         return new BookingView(booking.id(), booking.status(), booking.totalPrice(), booking.createdAt(),
-                offering, slot, client, creator, booking.refusalMessage());
+                offering, slot, client, creator, booking.refusalMessage(), completedAt);
     }
 }

@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -391,6 +392,65 @@ class BookingServiceImplTest {
                 .containsExactly(avecCreneau.id(), sansCreneauBientot.id());
         assertThat(mine.bookings().get(1).slot()).isNull();
         assertThat(mine.bookings().get(1).offering()).isNotNull();
+    }
+
+    // ── Mes réservations, côté client (#34) ──────────────────────────────────
+
+    @Test
+    void listerPourClient_trieParCreneauCroissantEtNeVoitQueSesPropresReservations() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-client-liste");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slotTard = insertSlot(creator, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+        long slotTot = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long moi = insertUser("moi@bookings.test", "sub-client-liste-moi", "CLIENT");
+        long unAutreClient = insertUser("autre@bookings.test", "sub-client-liste-autre", "CLIENT");
+        Booking laMienneTard = service.creer(moi, new BookingCommand(offering, slotTard, Set.of()));
+        Booking laMienneTot = service.creer(moi, new BookingCommand(offering, slotTot, Set.of()));
+        long slotAutre = insertSlot(creator, "2030-01-03T09:00+00:00", "2030-01-03T10:00+00:00");
+        service.creer(unAutreClient, new BookingCommand(offering, slotAutre, Set.of()));
+
+        List<BookingView> mesReservations = service.listerPourClient(moi);
+
+        assertThat(mesReservations).extracting(BookingView::id)
+                .containsExactly(laMienneTot.id(), laMienneTard.id());
+        assertThat(mesReservations.get(0).creator().displayName()).isEqualTo("creator@bookings.test");
+    }
+
+    @Test
+    void listerPourClient_plusieursCreateursDistincts_resoutChaqueNomAffiche() {
+        long createur1 = insertCreator("createur1@bookings.test", "sub-creator-client-multi1");
+        long createur2 = insertCreator("createur2@bookings.test", "sub-creator-client-multi2");
+        long offering1 = insertOffering(createur1, 60, "100.00");
+        long offering2 = insertOffering(createur2, 60, "100.00");
+        long slot1 = insertSlot(createur1, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slot2 = insertSlot(createur2, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+        long moi = insertUser("moi@bookings.test", "sub-client-multi", "CLIENT");
+        service.creer(moi, new BookingCommand(offering1, slot1, Set.of()));
+        service.creer(moi, new BookingCommand(offering2, slot2, Set.of()));
+
+        List<BookingView> mesReservations = service.listerPourClient(moi);
+
+        assertThat(mesReservations).extracting(v -> v.creator().displayName())
+                .containsExactly("createur1@bookings.test", "createur2@bookings.test");
+    }
+
+    @Test
+    void listerPourClient_reservationSansCreneauApparaitEnDernier() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-client-sanscreneau");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slotConserve = insertSlot(creator, "2030-06-01T09:00+00:00", "2030-06-01T10:00+00:00");
+        long slotASupprimer = insertSlot(creator, "2029-01-01T09:00+00:00", "2029-01-01T10:00+00:00");
+        long moi = insertUser("moi@bookings.test", "sub-client-sanscreneau", "CLIENT");
+        Booking avecCreneau = service.creer(moi, new BookingCommand(offering, slotConserve, Set.of()));
+        Booking sansCreneauBientot = service.creer(moi, new BookingCommand(offering, slotASupprimer, Set.of()));
+        service.changerStatut(sansCreneauBientot.id(), creator, "REFUSEE");
+        jdbc.sql("DELETE FROM availability_slots WHERE id = :id").param("id", slotASupprimer).update();
+
+        List<BookingView> mesReservations = service.listerPourClient(moi);
+
+        assertThat(mesReservations).extracting(BookingView::id)
+                .containsExactly(avecCreneau.id(), sansCreneauBientot.id());
+        assertThat(mesReservations.get(1).slot()).isNull();
     }
 
     // ── Événement publié à chaque changement de statut (#31) ────────────────

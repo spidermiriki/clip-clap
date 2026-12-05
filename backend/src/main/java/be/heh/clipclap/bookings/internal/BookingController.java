@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 import static org.springframework.http.HttpStatus.CREATED;
 
 @RestController
@@ -44,6 +46,12 @@ class BookingController {
         return bookingService.listerPourCreateur(currentUser.id(auth));
     }
 
+    /** Réservations du client connecté (#34), page « Mes réservations ». */
+    @GetMapping("/client")
+    List<BookingView> mesReservations(Authentication auth) {
+        return bookingService.listerPourClient(currentUser.id(auth));
+    }
+
     @PostMapping("/{bookingId}/accept")
     BookingView accept(Authentication auth, @PathVariable long bookingId) {
         return bookingService.accepter(bookingId, currentUser.id(auth));
@@ -53,5 +61,11 @@ class BookingController {
     BookingView refuse(Authentication auth, @PathVariable long bookingId,
                        @RequestBody(required = false) RefuseCommand command) {
         return bookingService.refuser(bookingId, currentUser.id(auth), command);
+    }
+
+    /** Terminer (#37) : par le créateur concerné, bouton du tableau de bord (#38). */
+    @PostMapping("/{bookingId}/complete")
+    BookingView complete(Authentication auth, @PathVariable long bookingId) {
+        return bookingService.terminer(bookingId, currentUser.id(auth));
     }
 }

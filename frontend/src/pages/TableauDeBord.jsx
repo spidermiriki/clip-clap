@@ -3,17 +3,8 @@ import { useAuth } from 'react-oidc-context'
 import { acceptBooking, completeBooking, getCreatorBookings, refuseBooking } from '../api/creatorBookings'
 import { getMyProfile } from '../api/creators'
 import BandeauValidation from '../components/BandeauValidation'
-import { formatCreneau, formatPrix } from '../format'
+import { formatCreneau, formatPrix, STATUTS_RESERVATION } from '../format'
 import styles from './TableauDeBord.module.css'
-
-const STATUTS = {
-  EN_ATTENTE: 'En attente',
-  CONFIRMEE: 'Confirmée',
-  REFUSEE: 'Refusée',
-  ANNULEE: 'Annulée',
-  EXPIREE: 'Expirée',
-  TERMINEE: 'Terminée',
-}
 
 const POURCENTAGE = new Intl.NumberFormat('fr-BE', { style: 'percent' })
 
@@ -148,7 +139,7 @@ export default function TableauDeBord() {
                       )}
                     </div>
                     <div className={styles.actions}>
-                      <span className={styles.statut}>{STATUTS[booking.status] ?? booking.status}</span>
+                      <span className={styles.statut}>{STATUTS_RESERVATION[booking.status] ?? booking.status}</span>
                       {booking.status === 'EN_ATTENTE' && refusId !== booking.id && (
                         <>
                           <button
