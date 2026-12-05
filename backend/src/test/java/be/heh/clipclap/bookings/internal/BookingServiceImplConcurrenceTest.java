@@ -67,14 +67,14 @@ class BookingServiceImplConcurrenceTest {
     @Test
     void changerStatut_statutDejaChangeEntreLaLectureEtLEcriture_rejetteSansEcrireLHistorique() {
         long bookingId = 1L;
-        Booking luEnAttente = new Booking(bookingId, 10L, 20L, 30L, 40L, null, "EN_ATTENTE", Instant.now(), null);
-        Booking reluApresLaCourse = new Booking(bookingId, 10L, 20L, 30L, 40L, null, "ANNULEE", Instant.now(), null);
+        Booking luEnAttente = new Booking(bookingId, 10L, 20L, 30L, 40L, null, "EN_ATTENTE", Instant.now(), null, false);
+        Booking reluApresLaCourse = new Booking(bookingId, 10L, 20L, 30L, 40L, null, "ANNULEE", Instant.now(), null, false);
 
         when(bookings.findById(bookingId))
                 .thenReturn(Optional.of(luEnAttente), Optional.of(reluApresLaCourse));
         // Une autre requête a déjà fait passer la réservation à ANNULEE : la mise à jour conditionnée
         // par le statut lu (EN_ATTENTE) ne modifie donc aucune ligne.
-        when(bookings.updateStatusSiActuel(bookingId, "EN_ATTENTE", "CONFIRMEE", null)).thenReturn(false);
+        when(bookings.updateStatusSiActuel(bookingId, "EN_ATTENTE", "CONFIRMEE", null, false)).thenReturn(false);
 
         assertThatThrownBy(() -> service.changerStatut(bookingId, 20L, "CONFIRMEE"))
                 .isInstanceOf(InvalidBookingTransitionException.class)

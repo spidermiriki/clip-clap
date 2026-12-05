@@ -21,6 +21,7 @@ public record BookingView(
         ClientSummary client,
         CreatorSummary creator,
         String refusalMessage,
+        boolean lateCancellation,
         Instant completedAt
 ) {
     public record OfferingSummary(long id, String name) {}

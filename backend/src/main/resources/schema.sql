@@ -147,6 +147,9 @@ ALTER TABLE bookings
 -- Message de refus facultatif (#31), visible du client (#34)
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS refusal_message VARCHAR(500);
 
+-- Annulation par le client à moins de 48 h du créneau (#35), visible du créateur
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS late_cancellation BOOLEAN NOT NULL DEFAULT FALSE;
+
 CREATE INDEX IF NOT EXISTS idx_bookings_client  ON bookings (client_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_creator ON bookings (creator_id);
 -- Anti-collision (#30, scénario 21) : un créneau ne peut avoir qu'une seule réservation active

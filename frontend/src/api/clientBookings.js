@@ -17,3 +17,12 @@ export async function getClientBookings(token) {
   const res = await fetch(apiUrl('/api/bookings/client'), { headers: headers(token) })
   return handleResponse(res, 'Impossible de charger vos réservations.')
 }
+
+/** En attente/Confirmée → Annulée (#35) ; gratuite à 48 h ou plus du créneau, sinon tardive. */
+export async function cancelBooking(bookingId, token) {
+  const res = await fetch(apiUrl(`/api/bookings/${encodeURIComponent(bookingId)}/cancel`), {
+    method: 'POST',
+    headers: headers(token),
+  })
+  return handleResponse(res, 'Impossible d’annuler cette réservation.')
+}

@@ -11,12 +11,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 
@@ -28,6 +33,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 @Import(TestcontainersConfiguration.class)
 class BookingServiceImplTest {
+
+    /**
+     * Horloge figée (#150, revue de #149) : rend le seuil des 48 h de l'annulation (#35) testable
+     * à l'exacte seconde, sans la marge réelle qu'il fallait auparavant absorber.
+     */
+    static final Clock HORLOGE = Clock.fixed(Instant.parse("2027-07-10T10:00:00Z"), ZoneOffset.UTC);
+
+    @TestBean(name = "bookingsClock") Clock bookingsClock;
+
+    static Clock bookingsClock() {
+        return HORLOGE;
+    }
 
     @Autowired
     BookingServiceImpl service;
@@ -348,6 +365,135 @@ class BookingServiceImplTest {
                 .isInstanceOf(BookingAccessDeniedException.class);
     }
 
+    // ── Annulation par le client (#35) ───────────────────────────────────────
+
+    @Test
+    void annuler_plusDe48hAvantLeCreneau_passeAAnnuleeSansLaMarquerTardive() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-annule1");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlotDansHeures(creator, 72);
+        long client = insertUser("client@bookings.test", "sub-client-annule1", "CLIENT");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+
+        BookingView vue = service.annuler(booking.id(), client);
+
+        assertThat(vue.status()).isEqualTo("ANNULEE");
+        assertThat(vue.lateCancellation()).isFalse();
+    }
+
+    /**
+     * 48 h pile est gratuit (le seuil appartient à la plage gratuite, « 48 h ou davantage »).
+     * Comparé à {@code bookingsClock} (#150, revue de #149) plutôt qu'à l'heure réelle : plus
+     * besoin de marge pour absorber le temps d'exécution du test, la limite est exacte.
+     */
+    @Test
+    void annuler_exactement48hAvantLeCreneau_estGratuite() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-annule2");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlotDansHeures(creator, 48);
+        long client = insertUser("client@bookings.test", "sub-client-annule2", "CLIENT");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+
+        BookingView vue = service.annuler(booking.id(), client);
+
+        assertThat(vue.lateCancellation()).isFalse();
+    }
+
+    @Test
+    void annuler_moinsDe48hAvantLeCreneau_lEnregistreCommeTardive() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-annule3");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlotDansHeures(creator, 2);
+        long client = insertUser("client@bookings.test", "sub-client-annule3", "CLIENT");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+
+        BookingView vue = service.annuler(booking.id(), client);
+
+        assertThat(vue.status()).isEqualTo("ANNULEE");
+        assertThat(vue.lateCancellation()).isTrue();
+    }
+
+    @Test
+    void annuler_uneReservationConfirmee_lAnnuleAussi() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-annule4");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlotDansHeures(creator, 72);
+        long client = insertUser("client@bookings.test", "sub-client-annule4", "CLIENT");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+        service.changerStatut(booking.id(), creator, "CONFIRMEE");
+
+        BookingView vue = service.annuler(booking.id(), client);
+
+        assertThat(vue.status()).isEqualTo("ANNULEE");
+    }
+
+    @Test
+    void annuler_parUnAutreClient_leveBookingAccessDeniedException() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-annule5");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlotDansHeures(creator, 72);
+        long client = insertUser("client@bookings.test", "sub-client-annule5", "CLIENT");
+        long unAutreClient = insertUser("autre@bookings.test", "sub-autre-annule5", "CLIENT");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+
+        assertThatThrownBy(() -> service.annuler(booking.id(), unAutreClient))
+                .isInstanceOf(BookingAccessDeniedException.class);
+    }
+
+    @Test
+    void annuler_leCreateurDeLaReservation_leveBookingAccessDeniedExceptionAussi() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-annule6");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlotDansHeures(creator, 72);
+        long client = insertUser("client@bookings.test", "sub-client-annule6", "CLIENT");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+
+        assertThatThrownBy(() -> service.annuler(booking.id(), creator))
+                .isInstanceOf(BookingAccessDeniedException.class);
+    }
+
+    @Test
+    void annuler_uneSecondeFois_leveInvalidBookingTransitionException() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-annule7");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlotDansHeures(creator, 72);
+        long client = insertUser("client@bookings.test", "sub-client-annule7", "CLIENT");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+        service.annuler(booking.id(), client);
+
+        assertThatThrownBy(() -> service.annuler(booking.id(), client))
+                .isInstanceOf(InvalidBookingTransitionException.class);
+    }
+
+    @Test
+    void annuler_libereLeCreneauPourUneNouvelleReservation() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-annule8");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlotDansHeures(creator, 72);
+        long premierClient = insertUser("premier@bookings.test", "sub-premier-annule8", "CLIENT");
+        long secondClient = insertUser("second@bookings.test", "sub-second-annule8", "CLIENT");
+        Booking premiere = service.creer(premierClient, new BookingCommand(offering, slot, Set.of()));
+
+        service.annuler(premiere.id(), premierClient);
+        Booking seconde = service.creer(secondClient, new BookingCommand(offering, slot, Set.of()));
+
+        assertThat(seconde.status()).isEqualTo("EN_ATTENTE");
+    }
+
+    /** Revue de #149 : annuler un créneau déjà commencé n'aurait plus de sens côté créateur. */
+    @Test
+    void annuler_creneauDejaCommence_leveBookingAlreadyStartedException() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-annule9");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlotDansHeures(creator, 72);
+        long client = insertUser("client@bookings.test", "sub-client-annule9", "CLIENT");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+        demarrerLeCreneau(slot, HORLOGE.instant().minusSeconds(1));
+
+        assertThatThrownBy(() -> service.annuler(booking.id(), client))
+                .isInstanceOf(BookingAlreadyStartedException.class);
+    }
+
     // ── Tableau de bord créateur (#31) ──────────────────────────────────────
 
     @Test
@@ -524,13 +670,32 @@ class BookingServiceImplTest {
     }
 
     private long insertSlot(long creatorId, String startsAt, String endsAt) {
+        return insertSlot(creatorId, OffsetDateTime.parse(startsAt), OffsetDateTime.parse(endsAt));
+    }
+
+    /** Créneau d'une heure commençant dans {@code heures} heures (#35 : calcul des 48 h par rapport à {@link #HORLOGE}). */
+    private long insertSlotDansHeures(long creatorId, long heures) {
+        OffsetDateTime debut = OffsetDateTime.ofInstant(HORLOGE.instant(), ZoneOffset.UTC).plusHours(heures);
+        return insertSlot(creatorId, debut, debut.plusHours(1));
+    }
+
+    /** Déplace un créneau pour qu'il commence à {@code debut} (durée d'une heure conservée). */
+    private void demarrerLeCreneau(long slotId, Instant debut) {
+        jdbc.sql("UPDATE availability_slots SET starts_at = :d, ends_at = :f WHERE id = :id")
+                .param("d", OffsetDateTime.ofInstant(debut, ZoneOffset.UTC))
+                .param("f", OffsetDateTime.ofInstant(debut.plus(Duration.ofHours(1)), ZoneOffset.UTC))
+                .param("id", slotId)
+                .update();
+    }
+
+    private long insertSlot(long creatorId, OffsetDateTime startsAt, OffsetDateTime endsAt) {
         return jdbc.sql("""
                 INSERT INTO availability_slots (creator_id, starts_at, ends_at)
                 VALUES (:c, :d, :f) RETURNING id
                 """)
                 .param("c", creatorId)
-                .param("d", OffsetDateTime.parse(startsAt))
-                .param("f", OffsetDateTime.parse(endsAt))
+                .param("d", startsAt)
+                .param("f", endsAt)
                 .query(Long.class).single();
     }
 

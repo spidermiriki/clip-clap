@@ -1,10 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getClientBookings } from '../api/clientBookings'
+import { cancelBooking, getClientBookings } from '../api/clientBookings'
 import MesReservations from './MesReservations'
 
 vi.mock('react-oidc-context', () => ({ useAuth: () => ({ user: { access_token: 'jeton' } }) }))
-vi.mock('../api/clientBookings', () => ({ getClientBookings: vi.fn() }))
+vi.mock('../api/clientBookings', () => ({ getClientBookings: vi.fn(), cancelBooking: vi.fn() }))
 
 const EN_ATTENTE = {
   id: 12,
@@ -14,6 +14,7 @@ const EN_ATTENTE = {
   slot: { start: '2027-04-02T14:00:00+02:00', end: '2027-04-02T22:00:00+02:00' },
   creator: { userId: 3, displayName: 'Clara Lecomte' },
   refusalMessage: null,
+  lateCancellation: false,
 }
 
 const REFUSEE = {
@@ -24,6 +25,18 @@ const REFUSEE = {
   slot: null,
   creator: { userId: 4, displayName: 'Bob Dupont' },
   refusalMessage: 'Déjà pris ce jour-là',
+  lateCancellation: false,
+}
+
+const ANNULEE_TARDIVE = {
+  id: 14,
+  status: 'ANNULEE',
+  totalPrice: 450,
+  offering: { id: 6, name: 'Portrait studio' },
+  slot: { start: '2027-05-01T09:00:00+02:00', end: '2027-05-01T10:00:00+02:00' },
+  creator: { userId: 5, displayName: 'Alice Martin' },
+  refusalMessage: null,
+  lateCancellation: true,
 }
 
 function ligne(texte) {
@@ -33,6 +46,7 @@ function ligne(texte) {
 describe('MesReservations (#34, wireframe 09)', () => {
   beforeEach(() => {
     vi.mocked(getClientBookings).mockReset().mockResolvedValue([EN_ATTENTE, REFUSEE])
+    vi.mocked(cancelBooking).mockReset()
   })
 
   afterEach(cleanup)
@@ -89,5 +103,42 @@ describe('MesReservations (#34, wireframe 09)', () => {
     render(<MesReservations />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger vos réservations.')
+  })
+
+  it('affiche « Annulation tardive » sur une réservation annulée à moins de 48 h', async () => {
+    vi.mocked(getClientBookings).mockResolvedValue([ANNULEE_TARDIVE])
+    render(<MesReservations />)
+    await screen.findByText('Alice Martin')
+
+    expect(ligne('Alice Martin')).toHaveTextContent('Annulation tardive (moins de 48 h avant le créneau)')
+  })
+
+  it('ne propose « Annuler » que sur les demandes en attente ou confirmées', async () => {
+    render(<MesReservations />)
+    await screen.findByText('Clara Lecomte')
+
+    expect(within(ligne('Clara Lecomte')).getByRole('button', { name: 'Annuler' })).toBeInTheDocument()
+    expect(within(ligne('Bob Dupont')).queryByRole('button', { name: 'Annuler' })).not.toBeInTheDocument()
+  })
+
+  it('annule une réservation puis recharge la liste', async () => {
+    vi.mocked(cancelBooking).mockResolvedValue({ ...EN_ATTENTE, status: 'ANNULEE', lateCancellation: false })
+    render(<MesReservations />)
+    await screen.findByText('Clara Lecomte')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+
+    expect(cancelBooking).toHaveBeenCalledWith(12, 'jeton')
+    await vi.waitFor(() => expect(getClientBookings).toHaveBeenCalledTimes(2))
+  })
+
+  it('affiche l’erreur du backend (409 créneau déjà commencé)', async () => {
+    vi.mocked(cancelBooking).mockRejectedValue({ status: 409, message: 'Créneau déjà commencé : 12' })
+    render(<MesReservations />)
+    await screen.findByText('Clara Lecomte')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Créneau déjà commencé : 12')
   })
 })

@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from 'react-oidc-context'
-import { getClientBookings } from '../api/clientBookings'
+import { cancelBooking, getClientBookings } from '../api/clientBookings'
 import { formatCreneau, formatPrix, STATUTS_RESERVATION } from '../format'
 import styles from './MesReservations.module.css'
 
-// Mes réservations (wireframe 09, #34) : suivi des statuts, pas d'annulation ni d'avis (#35, v0.3)
+// Mes réservations (wireframe 09, #34) : suivi des statuts, annulation par le client (#35)
 export default function MesReservations() {
   const { user } = useAuth()
   const token = user?.access_token ?? null
 
+  // Rechargé après chaque annulation (version), même principe que TableauDeBord (#32)
+  const [version, setVersion] = useState(0)
   const [chargement, setChargement] = useState({ donnees: null, erreur: null })
   const [filtre, setFiltre] = useState('TOUS')
+
+  const [actionErreur, setActionErreur] = useState(null)
+  const [enCours, setEnCours] = useState(null)
 
   useEffect(() => {
     let ignore = false
@@ -26,7 +31,20 @@ export default function MesReservations() {
     return () => {
       ignore = true
     }
-  }, [token])
+  }, [token, version])
+
+  async function annuler(bookingId) {
+    setActionErreur(null)
+    setEnCours(bookingId)
+    try {
+      await cancelBooking(bookingId, token)
+    } catch (err) {
+      setActionErreur(err?.message ?? "L'annulation n'a pas pu être enregistrée.")
+    } finally {
+      setEnCours(null)
+      setVersion((v) => v + 1)
+    }
+  }
 
   const { donnees, erreur } = chargement
 
@@ -40,6 +58,7 @@ export default function MesReservations() {
     <main className={styles.container}>
       <h1>Mes réservations</h1>
       {erreur && <p role="alert" className={styles.error}>{erreur}</p>}
+      {actionErreur && <p role="alert" className={styles.error}>{actionErreur}</p>}
 
       {donnees && (
         <>
@@ -75,8 +94,18 @@ export default function MesReservations() {
                     {booking.refusalMessage && (
                       <span className={styles.details}>Message du créateur : {booking.refusalMessage}</span>
                     )}
+                    {booking.status === 'ANNULEE' && booking.lateCancellation && (
+                      <span className={styles.details}>Annulation tardive (moins de 48 h avant le créneau)</span>
+                    )}
                   </div>
-                  <span className={styles.statut}>{STATUTS_RESERVATION[booking.status] ?? booking.status}</span>
+                  <div className={styles.actions}>
+                    <span className={styles.statut}>{STATUTS_RESERVATION[booking.status] ?? booking.status}</span>
+                    {(booking.status === 'EN_ATTENTE' || booking.status === 'CONFIRMEE') && (
+                      <button type="button" disabled={enCours !== null} onClick={() => annuler(booking.id)}>
+                        Annuler
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

@@ -38,6 +38,13 @@
   font-size: 0.9rem;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .statut {
   padding: 0.2rem 0.6rem;
   border: 1px dashed var(--border);

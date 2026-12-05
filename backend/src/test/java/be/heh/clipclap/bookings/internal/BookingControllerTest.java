@@ -376,6 +376,57 @@ class BookingControllerTest {
                 .expectStatus().isForbidden();
     }
 
+    @Test
+    @WithMockUser(username = CLIENT_SUB)
+    void cancel_parLeClientProprietairePlusDe48hAvantLeCreneau_renvoie200SansLaMarquerTardive() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotId = insertSlotDansHeures(creatorId, 72);
+        long bookingId = bookingService.creer(clientId, new BookingCommand(offeringId, slotId, java.util.Set.of())).id();
+
+        client.post().uri("/api/bookings/{id}/cancel", bookingId)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo("ANNULEE")
+                .jsonPath("$.lateCancellation").isEqualTo(false);
+    }
+
+    @Test
+    @WithMockUser(username = CLIENT_SUB)
+    void cancel_moinsDe48hAvantLeCreneau_renvoieLateCancellationVraie() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotId = insertSlotDansHeures(creatorId, 2);
+        long bookingId = bookingService.creer(clientId, new BookingCommand(offeringId, slotId, java.util.Set.of())).id();
+
+        client.post().uri("/api/bookings/{id}/cancel", bookingId)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo("ANNULEE")
+                .jsonPath("$.lateCancellation").isEqualTo(true);
+    }
+
+    /** Revue de #149 : annuler un créneau déjà commencé n'aurait plus de sens côté créateur. */
+    @Test
+    @WithMockUser(username = CLIENT_SUB)
+    void cancel_apresLeDebutDuCreneau_renvoie409() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotId = insertSlot(creatorId, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long bookingId = bookingService.creer(clientId, new BookingCommand(offeringId, slotId, java.util.Set.of())).id();
+        reculerLeCreneauDansLePasse(slotId);
+
+        client.post().uri("/api/bookings/{id}/cancel", bookingId)
+                .exchange()
+                .expectStatus().isEqualTo(org.springframework.http.HttpStatus.CONFLICT)
+                .expectBody().jsonPath("$.title").isEqualTo("Créneau déjà commencé");
+    }
+
     /**
      * Le client voit « Expirée » (#36, critère d'acceptation) via l'endpoint déjà accessible au
      * client, {@code GET /api/bookings/{id}} — la page « Mes réservations » qui listera aussi ce
@@ -403,6 +454,24 @@ class BookingControllerTest {
                 .expectStatus().isOk()
                 .expectBody()
                 .jsonPath("$.booking.status").isEqualTo("EXPIREE");
+    }
+
+    @Test
+    @WithMockUser(username = CREATOR_SUB)
+    void creatorBookings_apresUneAnnulationTardive_laRendVisibleDuCreateur() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotId = insertSlotDansHeures(creatorId, 2);
+        long bookingId = bookingService.creer(clientId, new BookingCommand(offeringId, slotId, java.util.Set.of())).id();
+        bookingService.annuler(bookingId, clientId);
+
+        client.get().uri("/api/bookings/creator")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.bookings[0].status").isEqualTo("ANNULEE")
+                .jsonPath("$.bookings[0].lateCancellation").isEqualTo(true);
     }
 
     @Test
@@ -457,6 +526,28 @@ class BookingControllerTest {
                 .exchange()
                 .expectStatus().isEqualTo(org.springframework.http.HttpStatus.CONFLICT)
                 .expectBody().jsonPath("$.title").isEqualTo("Transition invalide");
+    }
+
+    @Test
+    @WithMockUser(username = TIERS_SUB)
+    void cancel_parUnTiers_renvoie403() {
+        long clientId = insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        insertUser("tiers@bookings-controller.test", TIERS_SUB, "CLIENT");
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slotId = insertSlotDansHeures(creatorId, 72);
+        long bookingId = bookingService.creer(clientId, new BookingCommand(offeringId, slotId, java.util.Set.of())).id();
+
+        client.post().uri("/api/bookings/{id}/cancel", bookingId)
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
+    void cancel_sansConnexion_renvoie401() {
+        client.post().uri("/api/bookings/{id}/cancel", 1)
+                .exchange()
+                .expectStatus().isUnauthorized();
     }
 
     @Test
@@ -535,6 +626,19 @@ class BookingControllerTest {
                 .param("c", creatorId)
                 .param("d", OffsetDateTime.parse(startsAt))
                 .param("f", OffsetDateTime.parse(endsAt))
+                .query(Long.class).single();
+    }
+
+    /** Créneau d'une heure commençant dans {@code heures} heures (#35 : calcul des 48 h par rapport à maintenant). */
+    private long insertSlotDansHeures(long creatorId, long heures) {
+        OffsetDateTime debut = OffsetDateTime.now().plusHours(heures);
+        return jdbc.sql("""
+                INSERT INTO availability_slots (creator_id, starts_at, ends_at)
+                VALUES (:c, :d, :f) RETURNING id
+                """)
+                .param("c", creatorId)
+                .param("d", debut)
+                .param("f", debut.plusHours(1))
                 .query(Long.class).single();
     }
 
