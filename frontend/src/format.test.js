@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCreneau, formatDuree, formatPrix, parsePrix } from './format'
+import { formatCreneau, formatDuree, formatPrix, parsePrix, STATUTS_RESERVATION } from './format'
 
 describe('formats (#27)', () => {
   it('affiche une durée en heures et minutes', () => {
@@ -36,5 +36,16 @@ describe('formats (#27)', () => {
       .toBe('vendredi 2 avril 2027, 14:00 – 22:00')
     expect(formatCreneau('2027-04-02T12:00:00Z', '2027-04-02T13:30:00Z'))
       .toBe('vendredi 2 avril 2027, 14:00 – 15:30')
+  })
+
+  it('nomme les six statuts de réservation (#31, #34)', () => {
+    expect(STATUTS_RESERVATION).toEqual({
+      EN_ATTENTE: 'En attente',
+      CONFIRMEE: 'Confirmée',
+      REFUSEE: 'Refusée',
+      ANNULEE: 'Annulée',
+      EXPIREE: 'Expirée',
+      TERMINEE: 'Terminée',
+    })
   })
 })

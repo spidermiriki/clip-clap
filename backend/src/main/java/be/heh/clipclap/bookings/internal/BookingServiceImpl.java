@@ -10,15 +10,20 @@ import be.heh.clipclap.creators.CreatorProfileService;
 import be.heh.clipclap.offerings.AvailabilityApi;
 import be.heh.clipclap.offerings.OfferingApi;
 import be.heh.clipclap.users.UserApi;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,21 +47,27 @@ class BookingServiceImpl {
             "CONFIRMEE", Set.of("ANNULEE", "TERMINEE")
     );
 
+    /** Délai au-delà duquel une demande non traitée expire automatiquement (#36, scénario 19). */
+    private static final Duration DELAI_EXPIRATION = Duration.ofDays(7);
+
     private final BookingRepository bookings;
     private final OfferingApi offeringApi;
     private final AvailabilityApi availabilityApi;
     private final CreatorProfileService creatorProfiles;
     private final UserApi userApi;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
     BookingServiceImpl(BookingRepository bookings, OfferingApi offeringApi, AvailabilityApi availabilityApi,
-                       CreatorProfileService creatorProfiles, UserApi userApi, ApplicationEventPublisher events) {
+                       CreatorProfileService creatorProfiles, UserApi userApi, ApplicationEventPublisher events,
+                       @Qualifier("bookingsClock") Clock bookingsClock) {
         this.bookings = bookings;
         this.offeringApi = offeringApi;
         this.availabilityApi = availabilityApi;
         this.creatorProfiles = creatorProfiles;
         this.userApi = userApi;
         this.events = events;
+        this.clock = bookingsClock;
     }
 
     @Transactional
@@ -97,12 +108,13 @@ class BookingServiceImpl {
     }
 
     @Transactional
-    Booking changerStatut(long bookingId, long actorId, String nouveauStatut) {
+    Booking changerStatut(long bookingId, Long actorId, String nouveauStatut) {
         return changerStatut(bookingId, actorId, nouveauStatut, null, false);
     }
 
+    /** {@code actorId} est {@code null} pour une transition automatique (expiration, #36). */
     @Transactional
-    Booking changerStatut(long bookingId, long actorId, String nouveauStatut, String refusalMessage) {
+    Booking changerStatut(long bookingId, Long actorId, String nouveauStatut, String refusalMessage) {
         return changerStatut(bookingId, actorId, nouveauStatut, refusalMessage, false);
     }
 
@@ -113,7 +125,7 @@ class BookingServiceImpl {
      * {@code UPDATE} : aucun état intermédiaire où l'un aurait changé sans l'autre.
      */
     @Transactional
-    Booking changerStatut(long bookingId, long actorId, String nouveauStatut, String refusalMessage,
+    Booking changerStatut(long bookingId, Long actorId, String nouveauStatut, String refusalMessage,
                           boolean lateCancellation) {
         Booking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> new BookingNotFoundException(bookingId));
@@ -169,23 +181,43 @@ class BookingServiceImpl {
     }
 
     /**
-     * Annuler (#35) : seul le client concerné peut annuler une demande En attente ou Confirmée.
-     * Gratuite à 48 h ou plus du créneau, enregistrée comme tardive en-dessous (visible du
-     * créateur via {@link BookingView#lateCancellation}) — dans les deux cas le statut passe à
-     * Annulée et le créneau redevient réservable.
+     * Annuler (#35) : seul le client concerné peut annuler une demande En attente ou Confirmée,
+     * tant que le créneau n'a pas commencé (revue de #149 : annuler un créneau déjà entamé
+     * n'aurait plus de sens côté créateur). Gratuite à 48 h ou plus du créneau, enregistrée comme
+     * tardive en-dessous (visible du créateur via {@link BookingView#lateCancellation}) — dans
+     * les deux cas le statut passe à Annulée et le créneau redevient réservable.
      */
     @Transactional
     BookingView annuler(long bookingId, long actorId) {
         Booking avant = requireClient(bookingId, actorId);
+        requireCreneauNonCommence(avant);
         Booking booking = changerStatut(bookingId, actorId, "ANNULEE", null, estTardive(avant));
         return toViews(List.of(booking)).get(0);
     }
 
-    /** À moins de 48 h du début du créneau (#35). Calculé côté serveur, jamais fourni par le client. */
+    /**
+     * À moins de 48 h du début du créneau (#35). Calculé côté serveur, jamais fourni par le
+     * client. {@code bookingsClock} (#150, revue de #149) plutôt que {@code Instant.now()} : rend
+     * la limite des 48 h testable à l'exacte seconde avec une horloge figée.
+     */
     private boolean estTardive(Booking booking) {
         return availabilityApi.findSlot(booking.slotId())
-                .map(slot -> Duration.between(Instant.now(), slot.start().toInstant()).compareTo(Duration.ofHours(48)) < 0)
+                .map(slot -> Duration.between(clock.instant(), slot.start().toInstant()).compareTo(Duration.ofHours(48)) < 0)
                 .orElse(false);
+    }
+
+    /**
+     * {@code slotId} est garanti non nul ici : {@code SlotUsageChecker} empêche de supprimer le
+     * créneau d'une réservation active (En attente/Confirmée, #133). Si jamais il restait
+     * introuvable, l'annulation est autorisée plutôt que bloquée par une vérification devenue
+     * impossible à faire (même raisonnement que {@code requireCreneauCommence} en #37).
+     */
+    private void requireCreneauNonCommence(Booking booking) {
+        availabilityApi.findSlot(booking.slotId()).ifPresent(slot -> {
+            if (!slot.start().toInstant().isAfter(clock.instant())) {
+                throw new BookingAlreadyStartedException(booking.id());
+            }
+        });
     }
 
     private Booking requireClient(long bookingId, long actorId) {
@@ -195,6 +227,71 @@ class BookingServiceImpl {
             throw new BookingAccessDeniedException();
         }
         return booking;
+    }
+
+    /**
+     * Expiration automatique (#36, scénario 19) : toute demande En attente depuis au moins
+     * {@link #DELAI_EXPIRATION}, ou dont le créneau a déjà commencé (revue de #144 reprise sur
+     * #150 : « accepter une demande dont le créneau est déjà passé reste possible » devait être
+     * traité ici). Appelée par {@code BookingExpirationScheduler}. {@code actorId} vaut
+     * {@code null} (aucun utilisateur ne déclenche cette transition).
+     * <p>
+     * Pas de {@code @Transactional} sur cette méthode elle-même : chaque {@link #changerStatut}
+     * garde sa propre transaction, pour qu'une erreur sur une réservation n'annule pas celles déjà
+     * expirées dans le même passage. Idempotente — relancer ce job ne modifie plus les demandes
+     * déjà expirées (la lecture ne renvoie que celles encore En attente) ni celles traitées par le
+     * créateur entre-temps (la garde par statut de {@code changerStatut}, déjà utilisée pour la
+     * concurrence, rejette alors la transition au lieu d'écraser sa décision).
+     */
+    int expirerLesDemandesNonTraitees() {
+        Instant maintenant = clock.instant();
+        OffsetDateTime seuilAnciennete = OffsetDateTime.ofInstant(maintenant.minus(DELAI_EXPIRATION), ZoneOffset.UTC);
+        OffsetDateTime seuilCreneauCommence = OffsetDateTime.ofInstant(maintenant, ZoneOffset.UTC);
+        Set<Long> aExpirer = new LinkedHashSet<>(bookings.findEnAttenteCreeesAuPlusTard(seuilAnciennete));
+        aExpirer.addAll(bookings.findEnAttenteCreneauCommenceAvant(seuilCreneauCommence));
+        int expirees = 0;
+        for (long bookingId : aExpirer) {
+            try {
+                changerStatut(bookingId, null, "EXPIREE");
+                expirees++;
+            } catch (InvalidBookingTransitionException e) {
+                // Déjà traitée (acceptée/refusée/annulée) entre la lecture ci-dessus et cette
+                // écriture : la décision du créateur ou du client est préservée, pas une erreur.
+            }
+        }
+        return expirees;
+    }
+
+    /**
+     * Terminer (#37) : seul le créateur concerné peut clôturer une prestation Confirmée, à partir
+     * de l'heure de début du créneau. Ouvre la période d'avis de 30 jours (reputation, v0.3) via
+     * {@link BookingView#completedAt}. Le contrôle de statut est fait ici, avant celui du créneau,
+     * pour que l'erreur renvoyée corresponde toujours à la première condition violée (409
+     * « transition invalide » avant 409 « pas encore commencée »), quel que soit l'état du créneau.
+     */
+    @Transactional
+    BookingView terminer(long bookingId, long actorId) {
+        Booking avant = requireCreateur(bookingId, actorId);
+        if (!"CONFIRMEE".equals(avant.status())) {
+            throw new InvalidBookingTransitionException(avant.status(), "TERMINEE");
+        }
+        requireCreneauCommence(avant);
+        Booking booking = changerStatut(bookingId, actorId, "TERMINEE");
+        return toViews(List.of(booking)).get(0);
+    }
+
+    /**
+     * {@code slotId} est garanti non nul ici : {@code SlotUsageChecker} empêche de supprimer le
+     * créneau d'une réservation active (En attente/Confirmée, #133). Si jamais il restait
+     * introuvable, la clôture est autorisée plutôt que bloquée par une vérification devenue
+     * impossible à faire (même raisonnement que {@code estTardive} en #35).
+     */
+    private void requireCreneauCommence(Booking booking) {
+        availabilityApi.findSlot(booking.slotId()).ifPresent(slot -> {
+            if (slot.start().toInstant().isAfter(clock.instant())) {
+                throw new BookingNotStartedException(booking.id());
+            }
+        });
     }
 
     /** Réservations reçues par le créateur connecté (#31), avec le compte de chaque statut. */
@@ -208,6 +305,11 @@ class BookingServiceImpl {
             counts.merge(booking.status(), 1L, Long::sum);
         }
         return new CreatorBookings(counts, toViews(mine));
+    }
+
+    /** Réservations du client connecté (#34), créneau croissant, sans créneau en dernier. */
+    List<BookingView> listerPourClient(long clientId) {
+        return toViews(bookings.findByClient(clientId));
     }
 
     BookingDetail detail(long bookingId, long requesterId) {
@@ -257,7 +359,13 @@ class BookingServiceImpl {
         String displayName = displayNames.computeIfAbsent(booking.creatorId(),
                 id -> creatorProfiles.findByUserId(id).map(CreatorProfile::displayName).orElse(null));
         var creator = new BookingView.CreatorSummary(booking.creatorId(), displayName);
+        // Une seule ligne d'historique peut avoir new_status = 'TERMINEE' (transition unique,
+        // terminale : aucune sortie depuis TERMINEE dans TRANSITIONS_AUTORISEES) — inutile de
+        // chercher plus loin que la première trouvée.
+        Instant completedAt = "TERMINEE".equals(booking.status())
+                ? bookings.findCompletedAt(booking.id()).orElse(null)
+                : null;
         return new BookingView(booking.id(), booking.status(), booking.totalPrice(), booking.createdAt(),
-                offering, slot, client, creator, booking.refusalMessage(), booking.lateCancellation());
+                offering, slot, client, creator, booking.refusalMessage(), booking.lateCancellation(), completedAt);
     }
 }

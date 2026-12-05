@@ -16,6 +16,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -56,6 +57,9 @@ class BookingServiceImplConcurrenceTest {
 
     @Mock
     ApplicationEventPublisher events;
+
+    @Mock
+    Clock clock;
 
     @InjectMocks
     BookingServiceImpl service;

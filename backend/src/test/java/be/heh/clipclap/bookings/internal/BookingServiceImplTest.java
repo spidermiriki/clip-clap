@@ -11,12 +11,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +33,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 @Import(TestcontainersConfiguration.class)
 class BookingServiceImplTest {
+
+    /**
+     * Horloge figée (#150, revue de #149) : rend le seuil des 48 h de l'annulation (#35) testable
+     * à l'exacte seconde, sans la marge réelle qu'il fallait auparavant absorber.
+     */
+    static final Clock HORLOGE = Clock.fixed(Instant.parse("2027-07-10T10:00:00Z"), ZoneOffset.UTC);
+
+    @TestBean(name = "bookingsClock") Clock bookingsClock;
+
+    static Clock bookingsClock() {
+        return HORLOGE;
+    }
 
     @Autowired
     BookingServiceImpl service;
@@ -364,17 +382,15 @@ class BookingServiceImplTest {
     }
 
     /**
-     * 48 h pile est gratuit (le seuil appartient à la plage gratuite, « 48 h ou davantage »). Une
-     * minute de marge absorbe le temps d'exécution du test entre la lecture de l'heure ici et son
-     * recalcul dans {@code BookingServiceImpl.estTardive} : sans elle, le test deviendrait friable
-     * (passerait ou échouerait selon la lenteur de la machine), sans jamais exercer un autre
-     * comportement que « plus de 48 h ».
+     * 48 h pile est gratuit (le seuil appartient à la plage gratuite, « 48 h ou davantage »).
+     * Comparé à {@code bookingsClock} (#150, revue de #149) plutôt qu'à l'heure réelle : plus
+     * besoin de marge pour absorber le temps d'exécution du test, la limite est exacte.
      */
     @Test
     void annuler_exactement48hAvantLeCreneau_estGratuite() {
         long creator = insertCreator("creator@bookings.test", "sub-creator-annule2");
         long offering = insertOffering(creator, 60, "100.00");
-        long slot = insertSlotDansHeuresEtMinutes(creator, 48, 1);
+        long slot = insertSlotDansHeures(creator, 48);
         long client = insertUser("client@bookings.test", "sub-client-annule2", "CLIENT");
         Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
 
@@ -464,6 +480,20 @@ class BookingServiceImplTest {
         assertThat(seconde.status()).isEqualTo("EN_ATTENTE");
     }
 
+    /** Revue de #149 : annuler un créneau déjà commencé n'aurait plus de sens côté créateur. */
+    @Test
+    void annuler_creneauDejaCommence_leveBookingAlreadyStartedException() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-annule9");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlotDansHeures(creator, 72);
+        long client = insertUser("client@bookings.test", "sub-client-annule9", "CLIENT");
+        Booking booking = service.creer(client, new BookingCommand(offering, slot, Set.of()));
+        demarrerLeCreneau(slot, HORLOGE.instant().minusSeconds(1));
+
+        assertThatThrownBy(() -> service.annuler(booking.id(), client))
+                .isInstanceOf(BookingAlreadyStartedException.class);
+    }
+
     // ── Tableau de bord créateur (#31) ──────────────────────────────────────
 
     @Test
@@ -508,6 +538,65 @@ class BookingServiceImplTest {
                 .containsExactly(avecCreneau.id(), sansCreneauBientot.id());
         assertThat(mine.bookings().get(1).slot()).isNull();
         assertThat(mine.bookings().get(1).offering()).isNotNull();
+    }
+
+    // ── Mes réservations, côté client (#34) ──────────────────────────────────
+
+    @Test
+    void listerPourClient_trieParCreneauCroissantEtNeVoitQueSesPropresReservations() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-client-liste");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slotTard = insertSlot(creator, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+        long slotTot = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long moi = insertUser("moi@bookings.test", "sub-client-liste-moi", "CLIENT");
+        long unAutreClient = insertUser("autre@bookings.test", "sub-client-liste-autre", "CLIENT");
+        Booking laMienneTard = service.creer(moi, new BookingCommand(offering, slotTard, Set.of()));
+        Booking laMienneTot = service.creer(moi, new BookingCommand(offering, slotTot, Set.of()));
+        long slotAutre = insertSlot(creator, "2030-01-03T09:00+00:00", "2030-01-03T10:00+00:00");
+        service.creer(unAutreClient, new BookingCommand(offering, slotAutre, Set.of()));
+
+        List<BookingView> mesReservations = service.listerPourClient(moi);
+
+        assertThat(mesReservations).extracting(BookingView::id)
+                .containsExactly(laMienneTot.id(), laMienneTard.id());
+        assertThat(mesReservations.get(0).creator().displayName()).isEqualTo("creator@bookings.test");
+    }
+
+    @Test
+    void listerPourClient_plusieursCreateursDistincts_resoutChaqueNomAffiche() {
+        long createur1 = insertCreator("createur1@bookings.test", "sub-creator-client-multi1");
+        long createur2 = insertCreator("createur2@bookings.test", "sub-creator-client-multi2");
+        long offering1 = insertOffering(createur1, 60, "100.00");
+        long offering2 = insertOffering(createur2, 60, "100.00");
+        long slot1 = insertSlot(createur1, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slot2 = insertSlot(createur2, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+        long moi = insertUser("moi@bookings.test", "sub-client-multi", "CLIENT");
+        service.creer(moi, new BookingCommand(offering1, slot1, Set.of()));
+        service.creer(moi, new BookingCommand(offering2, slot2, Set.of()));
+
+        List<BookingView> mesReservations = service.listerPourClient(moi);
+
+        assertThat(mesReservations).extracting(v -> v.creator().displayName())
+                .containsExactly("createur1@bookings.test", "createur2@bookings.test");
+    }
+
+    @Test
+    void listerPourClient_reservationSansCreneauApparaitEnDernier() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-client-sanscreneau");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slotConserve = insertSlot(creator, "2030-06-01T09:00+00:00", "2030-06-01T10:00+00:00");
+        long slotASupprimer = insertSlot(creator, "2029-01-01T09:00+00:00", "2029-01-01T10:00+00:00");
+        long moi = insertUser("moi@bookings.test", "sub-client-sanscreneau", "CLIENT");
+        Booking avecCreneau = service.creer(moi, new BookingCommand(offering, slotConserve, Set.of()));
+        Booking sansCreneauBientot = service.creer(moi, new BookingCommand(offering, slotASupprimer, Set.of()));
+        service.changerStatut(sansCreneauBientot.id(), creator, "REFUSEE");
+        jdbc.sql("DELETE FROM availability_slots WHERE id = :id").param("id", slotASupprimer).update();
+
+        List<BookingView> mesReservations = service.listerPourClient(moi);
+
+        assertThat(mesReservations).extracting(BookingView::id)
+                .containsExactly(avecCreneau.id(), sansCreneauBientot.id());
+        assertThat(mesReservations.get(1).slot()).isNull();
     }
 
     // ── Événement publié à chaque changement de statut (#31) ────────────────
@@ -584,15 +673,19 @@ class BookingServiceImplTest {
         return insertSlot(creatorId, OffsetDateTime.parse(startsAt), OffsetDateTime.parse(endsAt));
     }
 
-    /** Créneau d'une heure commençant dans {@code heures} heures (#35 : calcul des 48 h par rapport à maintenant). */
+    /** Créneau d'une heure commençant dans {@code heures} heures (#35 : calcul des 48 h par rapport à {@link #HORLOGE}). */
     private long insertSlotDansHeures(long creatorId, long heures) {
-        OffsetDateTime debut = OffsetDateTime.now().plusHours(heures);
+        OffsetDateTime debut = OffsetDateTime.ofInstant(HORLOGE.instant(), ZoneOffset.UTC).plusHours(heures);
         return insertSlot(creatorId, debut, debut.plusHours(1));
     }
 
-    private long insertSlotDansHeuresEtMinutes(long creatorId, long heures, long minutes) {
-        OffsetDateTime debut = OffsetDateTime.now().plusHours(heures).plusMinutes(minutes);
-        return insertSlot(creatorId, debut, debut.plusHours(1));
+    /** Déplace un créneau pour qu'il commence à {@code debut} (durée d'une heure conservée). */
+    private void demarrerLeCreneau(long slotId, Instant debut) {
+        jdbc.sql("UPDATE availability_slots SET starts_at = :d, ends_at = :f WHERE id = :id")
+                .param("d", OffsetDateTime.ofInstant(debut, ZoneOffset.UTC))
+                .param("f", OffsetDateTime.ofInstant(debut.plus(Duration.ofHours(1)), ZoneOffset.UTC))
+                .param("id", slotId)
+                .update();
     }
 
     private long insertSlot(long creatorId, OffsetDateTime startsAt, OffsetDateTime endsAt) {

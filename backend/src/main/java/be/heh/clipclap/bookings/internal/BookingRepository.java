@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -94,6 +95,31 @@ class BookingRepository {
                 .optional();
     }
 
+    /** Demandes En attente créées au plus tard à cet instant (#36), pour l'expiration automatique. */
+    List<Long> findEnAttenteCreeesAuPlusTard(OffsetDateTime seuil) {
+        return jdbc.sql("SELECT id FROM bookings WHERE status = 'EN_ATTENTE' AND created_at <= :seuil")
+                .param("seuil", seuil)
+                .query(Long.class)
+                .list();
+    }
+
+    /**
+     * Demandes En attente dont le créneau a déjà commencé à cet instant (revue de #144 reprise sur
+     * #150), pour l'expiration automatique. Sans jointure possible (créneau supprimé, #133), la
+     * demande n'est pas renvoyée ici — elle reste soumise au seul délai de {@link #findEnAttenteCreeesAuPlusTard}.
+     */
+    List<Long> findEnAttenteCreneauCommenceAvant(OffsetDateTime maintenant) {
+        return jdbc.sql("""
+                SELECT b.id
+                FROM bookings b
+                JOIN availability_slots s ON s.id = b.slot_id
+                WHERE b.status = 'EN_ATTENTE' AND s.starts_at <= :maintenant
+                """)
+                .param("maintenant", maintenant)
+                .query(Long.class)
+                .list();
+    }
+
     /** Réservations reçues par ce créateur (#31), créneau croissant, sans créneau en dernier. */
     List<Booking> findByCreator(long creatorId) {
         return jdbc.sql("""
@@ -104,6 +130,20 @@ class BookingRepository {
                 ORDER BY s.starts_at ASC NULLS LAST
                 """)
                 .param("creatorId", creatorId)
+                .query(BookingRepository::mapBooking)
+                .list();
+    }
+
+    /** Réservations de ce client (#34), créneau croissant, sans créneau en dernier. */
+    List<Booking> findByClient(long clientId) {
+        return jdbc.sql("""
+                SELECT b.*
+                FROM bookings b
+                LEFT JOIN availability_slots s ON s.id = b.slot_id
+                WHERE b.client_id = :clientId
+                ORDER BY s.starts_at ASC NULLS LAST
+                """)
+                .param("clientId", clientId)
                 .query(BookingRepository::mapBooking)
                 .list();
     }
@@ -140,7 +180,8 @@ class BookingRepository {
         return lignesModifiees == 1;
     }
 
-    void insertHistoryEntry(long bookingId, long actorId, String previousStatus, String newStatus) {
+    /** {@code actorId} est {@code null} pour une transition automatique (expiration, #36). */
+    void insertHistoryEntry(long bookingId, Long actorId, String previousStatus, String newStatus) {
         jdbc.sql("""
                 INSERT INTO booking_status_history (booking_id, actor_id, previous_status, new_status)
                 VALUES (:bookingId, :actorId, :previousStatus, :newStatus)
@@ -150,6 +191,17 @@ class BookingRepository {
                 .param("previousStatus", previousStatus)
                 .param("newStatus", newStatus)
                 .update();
+    }
+
+    /** Instant du passage à Terminée (#37), pour {@code BookingView.completedAt} ; vide sinon. */
+    Optional<Instant> findCompletedAt(long bookingId) {
+        return jdbc.sql("""
+                SELECT changed_at FROM booking_status_history
+                WHERE booking_id = :bookingId AND new_status = 'TERMINEE'
+                """)
+                .param("bookingId", bookingId)
+                .query((rs, rowNum) -> toInstant(rs.getTimestamp("changed_at")))
+                .optional();
     }
 
     /** Historique du plus ancien au plus récent (ordre chronologique stable). */
@@ -185,14 +237,14 @@ class BookingRepository {
 
     private static BookingStatusChange mapStatusChange(ResultSet rs, int rowNum) throws SQLException {
         return new BookingStatusChange(
-                rs.getLong("actor_id"),
+                rs.getObject("actor_id", Long.class),
                 rs.getString("previous_status"),
                 rs.getString("new_status"),
                 toInstant(rs.getTimestamp("changed_at"))
         );
     }
 
-    private static java.time.Instant toInstant(Timestamp timestamp) {
+    private static Instant toInstant(Timestamp timestamp) {
         return timestamp == null ? null : timestamp.toInstant();
     }
 }

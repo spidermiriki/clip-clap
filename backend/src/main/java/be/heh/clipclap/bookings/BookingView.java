@@ -7,7 +7,9 @@ import java.time.OffsetDateTime;
 /**
  * Vue enrichie d'une réservation (#31), partagée par le tableau de bord créateur et, plus tard,
  * le suivi client (#34). {@code offering}/{@code slot} valent {@code null} si la prestation ou
- * le créneau a été supprimé depuis (ON DELETE SET NULL, #133).
+ * le créneau a été supprimé depuis (ON DELETE SET NULL, #133). {@code completedAt} (#37) est issu
+ * de {@code booking_status_history.changed_at} pour le passage à Terminée ; {@code null} tant que
+ * ce n'est pas le cas — marque l'ouverture de la période d'avis de 30 jours pour {@code reputation}.
  */
 public record BookingView(
         long id,
@@ -19,7 +21,8 @@ public record BookingView(
         ClientSummary client,
         CreatorSummary creator,
         String refusalMessage,
-        boolean lateCancellation
+        boolean lateCancellation,
+        Instant completedAt
 ) {
     public record OfferingSummary(long id, String name) {}
 
