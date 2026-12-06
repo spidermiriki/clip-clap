@@ -4,6 +4,7 @@ import be.heh.clipclap.bookings.Booking;
 import be.heh.clipclap.bookings.BookingDetail;
 import be.heh.clipclap.bookings.BookingView;
 import be.heh.clipclap.bookings.CreatorBookings;
+import be.heh.clipclap.users.UserApi;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,56 +23,56 @@ import static org.springframework.http.HttpStatus.CREATED;
 class BookingController {
 
     private final BookingServiceImpl bookingService;
-    private final CurrentUser currentUser;
+    private final UserApi userApi;
 
-    BookingController(BookingServiceImpl bookingService, CurrentUser currentUser) {
+    BookingController(BookingServiceImpl bookingService, UserApi userApi) {
         this.bookingService = bookingService;
-        this.currentUser = currentUser;
+        this.userApi = userApi;
     }
 
     @PostMapping
     @ResponseStatus(CREATED)
     Booking creer(Authentication auth, @RequestBody BookingCommand command) {
-        return bookingService.creer(currentUser.id(auth), command);
+        return bookingService.creer(userApi.requireCurrentUserId(auth), command);
     }
 
     @GetMapping("/{bookingId}")
     BookingDetail detail(Authentication auth, @PathVariable long bookingId) {
-        return bookingService.detail(bookingId, currentUser.id(auth));
+        return bookingService.detail(bookingId, userApi.requireCurrentUserId(auth));
     }
 
     /** Réservations reçues par le créateur connecté (#31), tableau de bord #32. */
     @GetMapping("/creator")
     CreatorBookings mine(Authentication auth) {
-        return bookingService.listerPourCreateur(currentUser.id(auth));
+        return bookingService.listerPourCreateur(userApi.requireCurrentUserId(auth));
     }
 
     /** Réservations du client connecté (#34), page « Mes réservations ». */
     @GetMapping("/client")
     List<BookingView> mesReservations(Authentication auth) {
-        return bookingService.listerPourClient(currentUser.id(auth));
+        return bookingService.listerPourClient(userApi.requireCurrentUserId(auth));
     }
 
     @PostMapping("/{bookingId}/accept")
     BookingView accept(Authentication auth, @PathVariable long bookingId) {
-        return bookingService.accepter(bookingId, currentUser.id(auth));
+        return bookingService.accepter(bookingId, userApi.requireCurrentUserId(auth));
     }
 
     @PostMapping("/{bookingId}/refuse")
     BookingView refuse(Authentication auth, @PathVariable long bookingId,
                        @RequestBody(required = false) RefuseCommand command) {
-        return bookingService.refuser(bookingId, currentUser.id(auth), command);
+        return bookingService.refuser(bookingId, userApi.requireCurrentUserId(auth), command);
     }
 
     /** Annuler (#35) : par le client concerné, gratuite dès 48 h avant le créneau, sinon tardive. */
     @PostMapping("/{bookingId}/cancel")
     BookingView cancel(Authentication auth, @PathVariable long bookingId) {
-        return bookingService.annuler(bookingId, currentUser.id(auth));
+        return bookingService.annuler(bookingId, userApi.requireCurrentUserId(auth));
     }
 
     /** Terminer (#37) : par le créateur concerné, bouton du tableau de bord (#38). */
     @PostMapping("/{bookingId}/complete")
     BookingView complete(Authentication auth, @PathVariable long bookingId) {
-        return bookingService.terminer(bookingId, currentUser.id(auth));
+        return bookingService.terminer(bookingId, userApi.requireCurrentUserId(auth));
     }
 }

@@ -1,6 +1,7 @@
 package be.heh.clipclap.offerings.internal;
 
 import be.heh.clipclap.offerings.Offering;
+import be.heh.clipclap.users.UserApi;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,32 +22,32 @@ import java.util.List;
 class OfferingController {
 
     private final OfferingService offeringService;
-    private final CurrentUser currentUser;
+    private final UserApi userApi;
 
-    OfferingController(OfferingService offeringService, CurrentUser currentUser) {
+    OfferingController(OfferingService offeringService, UserApi userApi) {
         this.offeringService = offeringService;
-        this.currentUser = currentUser;
+        this.userApi = userApi;
     }
 
     @GetMapping
     List<Offering> list(Authentication auth) {
-        return offeringService.listMine(currentUser.id(auth));
+        return offeringService.listMine(userApi.requireCurrentUserId(auth));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Offering create(Authentication auth, @RequestBody OfferingCommand command) {
-        return offeringService.create(currentUser.id(auth), command);
+        return offeringService.create(userApi.requireCurrentUserId(auth), command);
     }
 
     @PutMapping("/{offeringId}")
     Offering update(Authentication auth, @PathVariable long offeringId, @RequestBody OfferingCommand command) {
-        return offeringService.update(currentUser.id(auth), offeringId, command);
+        return offeringService.update(userApi.requireCurrentUserId(auth), offeringId, command);
     }
 
     @DeleteMapping("/{offeringId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(Authentication auth, @PathVariable long offeringId) {
-        offeringService.delete(currentUser.id(auth), offeringId);
+        offeringService.delete(userApi.requireCurrentUserId(auth), offeringId);
     }
 }

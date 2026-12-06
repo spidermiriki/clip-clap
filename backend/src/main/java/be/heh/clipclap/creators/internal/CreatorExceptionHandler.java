@@ -2,6 +2,8 @@ package be.heh.clipclap.creators.internal;
 
 import be.heh.clipclap.creators.CreatorProfileAlreadyExistsException;
 import be.heh.clipclap.creators.CreatorProfileNotFoundException;
+import be.heh.clipclap.users.UnauthenticatedException;
+import be.heh.clipclap.users.UserNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
