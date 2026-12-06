@@ -29,6 +29,9 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 | 18 | Compte local non créé si le rôle existe déjà dans Zitadel | Sécurité | 2026-11-12 |
 | 19 | `npm ci` lancé pendant que le serveur de dev tournait | Environnement | 2026-11-12 |
 | 20 | Accents corrompus dans les scripts SQL sous Windows | Build / tests | 2026-11-12 |
+| 21 | Mauvaise URL du backend Render | Déploiement | 2026-11-17 |
+| 22 | Variable Vercel nommée `VOTE_API_BASE_URL` au lieu de `VITE_API_BASE_URL` | Déploiement | 2026-11-17 |
+| 23 | PR #150 mergée malgré une demande de changements | Git / revue | 2026-12-05 |
 
 ---
 
@@ -301,6 +304,18 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 
 ---
 
+## 23. PR #150 mergée malgré une demande de changements
+
+**Description.** La PR #150 (expiration automatique, #36) a été mergée le 05/12 alors que sa revue était encore en « Changes requested ». La correction demandée (faire aussi expirer les demandes dont le créneau a commencé, avec un test à horloge figée) est bien arrivée dans `main`, mais dans le commit de merge `7fbf61d` (« Merge branch 'main' into feat/36-expiration-demandes »), au milieu de la résolution des conflits avec #148 et #151, et non dans un commit dédié.
+
+**Cause.** Les conflits entre #149, #150 et #151 obligeaient à merger `main` dans chaque PR avant son merge. La correction a été ajoutée pendant cette résolution, puis la PR a été mergée sans nouvelle revue : GitHub n'empêche pas le merge d'une PR dont la revue demande des changements, et une modification glissée dans un commit de merge n'apparaît pas comme un commit à relire.
+
+**Solution.** Vérification après coup sur `main` : `findEnAttenteCreneauCommenceAvant` fait expirer les demandes dont le créneau a commencé, deux tests à horloge figée le couvrent (`creneauDejaCommence_expireAvant7Jours` et `creneauPasEncoreCommence_neLaTouchePas`), et la CI de `main` est verte. Aucun retour en arrière nécessaire ; règle rappelée au binôme.
+
+**Règle retenue.** Pas de merge tant qu'une revue demande des changements : la correction est poussée, puis la PR est relue et approuvée formellement (« Approve »), comme convenu le 27/11 dans le plan de release. Une correction demandée en revue fait l'objet de son propre commit, jamais d'un commit de merge.
+
+---
+
 ## Mises à jour du journal
 
 | Date | Modification | Auteur |
@@ -312,3 +327,4 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 | 2026-11-12 | Ajout des problèmes 13 à 19 ; complément au problème 10 (service Windows sur le port 8080) | Derouck Arredondo Francisco Homero |
 | 2026-11-16 | Problèmes 17 et 18 mis à jour (test d'inscription, merge de #99) ; ajout du problème 20 (encodage des scripts SQL, #102) | Derouck Arredondo Francisco Homero |
 | 2026-11-17 | Ajout des problèmes 21 (mauvaise URL du backend Render) et 22 (variable Vercel `VOTE_API_BASE_URL`), #116 | Derouck Arredondo Francisco Homero |
+| 2026-12-06 | Ajout du problème 23 (PR #150 mergée malgré une demande de changements) ; problèmes 21 et 22 ajoutés au tableau récapitulatif | Derouck Arredondo Francisco Homero |
