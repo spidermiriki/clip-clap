@@ -55,6 +55,7 @@ Conventions clés :
 - Chaque module expose son API à la racine du package ; tout le reste est dans `internal` et reste invisible pour les autres modules.
 - Les modules communiquent **par événements** (`publishEvent` / `@ApplicationModuleListener`) sauf quand une réponse immédiate est nécessaire (appel direct de l'API publique).
 - La structure est vérifiée automatiquement par `ApplicationModules.of(ClipclapApplication.class).verify()` (test `ModularityTests`).
+- Une **tâche planifiée** (`@Scheduled`, toutes les heures) expire les demandes de réservation restées En attente 7 jours ou dont le créneau a commencé (#36).
 
 Diagrammes C4 complets : [docs/architecture/architecture-c4.md](docs/architecture/architecture-c4.md)
 
@@ -104,7 +105,7 @@ npm run dev
 
 ### Données de démonstration
 
-Le profil Spring `demo` ajoute des créateurs fictifs (`backend/src/main/resources/demo-data.sql`) : 10 créateurs visibles en Belgique et en France, avec leurs types de prestation et des albums (dont une vidéo, pour le filtre « Vidéo »), plus un compte suspendu et un profil en attente qui n'apparaissent pas dans la galerie. Le script est rejouable à chaque démarrage.
+Le profil Spring `demo` ajoute des créateurs fictifs (`backend/src/main/resources/demo-data.sql`) : 10 créateurs visibles en Belgique et en France, avec leurs types de prestation et des albums (dont une vidéo, pour le filtre « Vidéo »), plus un compte suspendu et un profil en attente qui n'apparaissent pas dans la galerie. Deux d'entre eux (Farid Benali et Alice Martin) ont des prestations avec options et des créneaux libres sur les trois semaines à venir, pour tester la réservation (#141). Le script est rejouable à chaque démarrage.
 
 ```bash
 cd backend
@@ -176,7 +177,7 @@ Les vrais secrets sont lus depuis des variables d'environnement (fichier `.env`,
 
 Le projet suit **GitHub Flow** : `main` est la seule branche permanente et reste toujours déployable. Le suivi des tâches se fait dans le [GitHub Project](https://github.com/users/spidermiriki/projects/6).
 
-1. Chaque tâche est une **issue** du GitHub Project, rattachée au milestone de sa release (`v0.1`, `v0.2`…).
+1. Chaque tâche est une **issue** du GitHub Project, avec le label de sa release (`release:v0.1`, `release:v0.2`…).
 2. Une branche courte part de `main` **à jour** (`git switch main` puis `git pull`) et porte le numéro de l'issue : `<type>/<n°>-<description>`.
 3. Les commits suivent les **Conventional Commits** : `feat(users): ...`, `fix(bookings): ...`, `docs: ...`.
 4. Une **pull request** vers `main` contient `Closes #<n°>`. Elle est relue et commentée par l'autre membre avant le merge. En cas de conflit, on garde le travail des deux versions.
@@ -211,3 +212,5 @@ URL de production :
 
 - Site : https://clip-clap-gamma.vercel.app
 - API : https://clip-clap-l93o.onrender.com (santé : `/actuator/health`)
+
+Sur l'offre gratuite de Render, le service s'endort après une période sans requête : la tâche d'expiration ne tourne pas pendant ce temps. Les demandes en retard sont expirées au premier passage horaire après le réveil, sans perte.

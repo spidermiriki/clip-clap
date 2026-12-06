@@ -252,6 +252,8 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 
 **Solution.** `App.jsx` appelle `GET /api/users/me` une fois par utilisateur connecté, et les pages attendent la fin de l'appel pour ne pas interroger `creators` avant la création du compte (PR #99, mergée le 12/11 ; tests Vitest). Vérifié à la main sur une base locale vidée de ce compte.
 
+**Complément (décembre 2026).** Le même message est revenu pour un compte dont le rôle était choisi dans Zitadel mais absent du token d'accès : `GET /api/users/me` répondait 200 sans créer le compte, puis les réservations renvoyaient 404 (#146). Corrigé par la PR #147 : à la création du compte, le rôle est lu dans userinfo quand le token ne le porte pas, avec un test de bout en bout jusqu'à la réservation.
+
 **Règle retenue.** Avant de remplacer un appel, vérifier quels effets de bord en dépendaient ; tester aussi le cas « compte existant chez le fournisseur d'identité, base locale vide ».
 
 ---
@@ -327,4 +329,4 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 | 2026-11-12 | Ajout des problèmes 13 à 19 ; complément au problème 10 (service Windows sur le port 8080) | Derouck Arredondo Francisco Homero |
 | 2026-11-16 | Problèmes 17 et 18 mis à jour (test d'inscription, merge de #99) ; ajout du problème 20 (encodage des scripts SQL, #102) | Derouck Arredondo Francisco Homero |
 | 2026-11-17 | Ajout des problèmes 21 (mauvaise URL du backend Render) et 22 (variable Vercel `VOTE_API_BASE_URL`), #116 | Derouck Arredondo Francisco Homero |
-| 2026-12-06 | Ajout du problème 23 (PR #150 mergée malgré une demande de changements) ; problèmes 21 et 22 ajoutés au tableau récapitulatif | Derouck Arredondo Francisco Homero |
+| 2026-12-06 | Ajout du problème 23 (PR #150 mergée malgré une demande de changements) ; problèmes 21 et 22 ajoutés au tableau récapitulatif ; complément au problème 18 (#146, PR #147) | Derouck Arredondo Francisco Homero |
