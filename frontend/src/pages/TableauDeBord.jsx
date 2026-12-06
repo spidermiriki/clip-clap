@@ -137,6 +137,12 @@ export default function TableauDeBord() {
                       {booking.refusalMessage && (
                         <span className={styles.details}>Message de refus : {booking.refusalMessage}</span>
                       )}
+                      {/* Annulée par le client à moins de 48 h du créneau (#35), même libellé que « Mes réservations » (#152) */}
+                      {booking.status === 'ANNULEE' && booking.lateCancellation && (
+                        <span className={`${styles.details} ${styles.tardive}`}>
+                          Annulation tardive (moins de 48 h avant le créneau)
+                        </span>
+                      )}
                     </div>
                     <div className={styles.actions}>
                       <span className={styles.statut}>{STATUTS_RESERVATION[booking.status] ?? booking.status}</span>
