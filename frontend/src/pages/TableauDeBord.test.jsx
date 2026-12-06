@@ -249,3 +249,37 @@ describe('TableauDeBord : « Marquer comme terminée » (#38, API de #37)', () =
     await vi.waitFor(() => expect(getCreatorBookings).toHaveBeenCalledTimes(2))
   })
 })
+
+describe('TableauDeBord : annulation tardive (#152, #35)', () => {
+  const MENTION = 'Annulation tardive (moins de 48 h avant le créneau)'
+
+  const ANNULEE_TARDIVE = { ...EN_ATTENTE, id: 30, status: 'ANNULEE', lateCancellation: true, offering: { id: 5, name: 'Annulée tard' } }
+  const ANNULEE_GRATUITE = { ...EN_ATTENTE, id: 31, status: 'ANNULEE', lateCancellation: false, offering: { id: 6, name: 'Annulée à temps' } }
+  // Valeur incohérente côté API : seule une réservation annulée peut être « tardive »
+  const CONFIRMEE_MARQUEE = { ...EN_ATTENTE, id: 32, status: 'CONFIRMEE', lateCancellation: true, offering: { id: 7, name: 'Confirmée marquée' } }
+
+  beforeEach(() => {
+    vi.mocked(getCreatorBookings).mockReset()
+      .mockResolvedValue(reponse([ANNULEE_TARDIVE, ANNULEE_GRATUITE, CONFIRMEE_MARQUEE]))
+    vi.mocked(getMyProfile).mockReset().mockResolvedValue({ validationStatus: 'VALIDATED' })
+  })
+
+  afterEach(cleanup)
+
+  it('signale une réservation annulée à moins de 48 h du créneau', async () => {
+    render(<TableauDeBord />)
+
+    const ligneTardive = (await screen.findByText('Annulée tard')).closest('li')
+    expect(ligneTardive).toHaveTextContent(MENTION)
+    expect(ligneTardive).toHaveTextContent('Annulée')
+  })
+
+  it('ne signale ni une annulation gratuite ni une réservation d’un autre statut', async () => {
+    render(<TableauDeBord />)
+
+    await screen.findByText('Annulée tard')
+    expect(ligne('Annulée à temps')).not.toHaveTextContent(MENTION)
+    expect(ligne('Confirmée marquée')).not.toHaveTextContent(MENTION)
+    expect(screen.getAllByText(MENTION)).toHaveLength(1)
+  })
+})
