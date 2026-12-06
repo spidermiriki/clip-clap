@@ -55,12 +55,9 @@
 ### v0.2 — Séances 5 à 7
 **Objectif :** Le flux de réservation complet avec agenda et anti-collision.
 
-> **État au 27/11/2026.** Les cases cochées sont mergées dans `main` (issue, puis PR entre parenthèses).
-> Encore ouvertes :
-> - **Gedeon** : #31 (acceptation et refus), #34 (tableau de bord client), #35 (annulation), #36 (expiration), #37 (API « Terminée ») ;
-> - **Francisco** : #32 (tableau de bord créateur, PR #140 en draft en attendant #31), #38 (bouton « Marquer comme terminée »), #141 (données de démo, PR #142) ;
-> - **Non assignée** : #127 (identification de l'utilisateur connecté via `UserApi`) ;
-> - **Livraison** : #40 (Francisco).
+> **État au 06/12/2026.** Toutes les fonctionnalités de la v0.2 sont mergées dans `main` (issue, puis PR entre parenthèses).
+> Reste la livraison (#40) : tests sur le déploiement, puis tag `v0.2`.
+> #127 (identification de l'utilisateur connecté via `UserApi`, Gedeon) est reportée en v0.3.
 
 #### Séance 5
 - [x] **(Francisco)** Création de prestations à prix fixe par le créateur (nom, durée, prix, options payantes), affichées sur le profil public à la place des tarifs indicatifs (#27, PR #119) ; catégorie d'une prestation (#123, PR #124)
@@ -71,20 +68,22 @@
 - [x] **(Gedeon)** Anti-collision : un créneau confirmé n'est plus réservable ; marge entre deux rendez-vous (s'appuie sur les disponibilités exposées par `offerings`) (#30, PR #139)
 - [x] **(Francisco)** Suppression d'un créneau bloquée tant qu'il a une réservation en attente ou confirmée (#136, PR #137)
 - [x] **(Francisco)** Rechargement des pages à chaque nouveau jeton de session (#129, PR #130)
-- [ ] **(Francisco)** Données de démonstration : prestations et créneaux (#141, PR #142)
+- [x] **(Francisco)** Données de démonstration : prestations et créneaux (#141, PR #142)
 
 #### Séance 6
-- [ ] **(Gedeon)** API d'acceptation et de refus des demandes reçues (module `bookings`) (#31)
-- [ ] **(Francisco)** Tableau de bord créateur (page) : demandes reçues, boutons accepter ou refuser (#32, PR #140 en draft)
+- [x] **(Gedeon)** API d'acceptation et de refus des demandes reçues, avec message de refus facultatif (module `bookings`) (#31, PR #144)
+- [x] **(Francisco)** Tableau de bord créateur (page) : demandes reçues, boutons accepter ou refuser (#32, PR #140)
 - [x] **(Francisco)** Validation des comptes créateurs par l'administrateur (#33, PR #121)
 
 #### Séance 7
-- [ ] **(Gedeon)** Tableau de bord client : suivi des statuts (En attente, Confirmée, Refusée, Annulée, Expirée, Terminée) (#34)
-- [ ] **(Gedeon)** Annulation par le client (gratuite jusqu'à 48 h avant, marquée « tardive » après) (#35)
-- [ ] **(Gedeon)** Expiration automatique : demande non traitée après 7 jours → statut Expirée, créneau libéré (#36)
-- [ ] **(Gedeon)** API pour marquer une prestation comme terminée (#37)
-- [ ] **(Francisco)** Bouton « Marquer comme terminée » sur le tableau de bord créateur (#38)
+- [x] **(Gedeon)** Tableau de bord client : suivi des statuts (En attente, Confirmée, Refusée, Annulée, Expirée, Terminée) (#34, PR #148)
+- [x] **(Gedeon)** Annulation par le client (gratuite jusqu'à 48 h avant, marquée « tardive » après) (#35, PR #149)
+- [x] **(Gedeon)** Expiration automatique : demande non traitée après 7 jours, ou dont le créneau a commencé → statut Expirée, créneau libéré (#36, PR #150)
+- [x] **(Gedeon)** API pour marquer une prestation comme terminée (#37, PR #151)
+- [x] **(Francisco)** Bouton « Marquer comme terminée » sur le tableau de bord créateur (#38, PR #145)
+- [x] **(Francisco)** Annulation tardive signalée sur le tableau de bord créateur (#152, PR #153)
 - [x] **(Gedeon)** Journal des changements de statut (qui, quand, de quel statut vers quel statut) : base du module `bookings` (#39, PR #126), complétée par `ON DELETE SET NULL` sur la prestation et le créneau (#133, PR #134)
+- [x] **(Francisco)** Correction : compte local créé quand le rôle n'est que dans userinfo, et non dans le jeton d'accès ; sans lui, les réservations répondaient 404 (#146, PR #147)
 - [ ] **Déploiement v0.2 + tests** (#40)
 
 ---
@@ -93,6 +92,7 @@
 **Objectif :** Réservations avancées et réputation.
 
 #### Séance 8
+- [ ] **(Gedeon)** Reporté de la v0.2 : identifier l'utilisateur connecté via `UserApi` (#127)
 - [ ] **(Gedeon)** Réservation multiple : sélectionner plusieurs créneaux en une seule fois
 - [ ] **(Gedeon)** Total calculé automatiquement (prestations + options)
 - [ ] **(Gedeon)** Promo dégressive : 5 % dès 2 rendez-vous, 10 % dès 4 — affiché uniquement, sans paiement en ligne
@@ -186,3 +186,4 @@ Le travail est réparti **par module** du monolithe modulaire : chaque module a 
 | 2026-11-12 | v0.1 → v0.2 et v0.3 | Ajustements de périmètre de la v0.1 : suppression de photos et d'albums, et vidéos → v0.2 (#94) ; choix des types de prestation dans « Mon profil » → v0.2 (#87) ; tarifs indicatifs du profil public → v0.2, avec les prestations à prix fixe (#27) ; statistiques de l'accueil → v0.3 (#76) ; optimisation de l'exclusion des créateurs suspendus → v0.2 (#98) | Livrer à temps une v0.1 testée : ces points dépendent de fonctionnalités prévues plus tard (prestations, réputation) ou ne bloquent pas l'usage de la v0.1 |
 | 2026-11-16 | Cadrage S1 | Hébergement : **frontend sur Vercel, backend seul sur Render**, reliés par CORS (#5, #106, #107, #108, #109) ; remplace la décision du 11/11 (frontend embarqué dans le `.jar`, #60) | Demande de l'enseignant (deux origines distinctes) |
 | 2026-11-27 | v0.2 | Règles de travail : **pas de PR sans issue assignée** (avant de coder, vérifier l'assignation et qu'aucune branche ni PR de l'autre membre ne couvre déjà l'issue) ; **revue formelle obligatoire** (« Approve » dans GitHub, un simple commentaire ne vaut pas approbation) ; les avertissements oxlint `set-state-in-effect` (#138) sont **reportés en v0.3** | Doublon #132 / #134 : la même correction (`ON DELETE SET NULL` sur `bookings`) a été codée en parallèle par les deux membres, et #132 a été fermée au profit de #134 ; une approbation par commentaire n'apparaît pas dans l'historique de revue de la PR |
+| 2026-12-06 | v0.2 → v0.3 | **Fonctionnalités de la v0.2 terminées** (#31 à #38, plus la correction #146 et l'annulation tardive côté créateur #152) ; #127 (identification de l'utilisateur connecté via `UserApi`) **reportée en v0.3** ; livraison suivie dans #40, tag `v0.2` après les tests sur le déploiement | #127 est un refactoring sans effet visible : il ne bloque pas la livraison |
