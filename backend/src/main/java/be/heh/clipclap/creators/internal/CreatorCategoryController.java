@@ -1,5 +1,6 @@
 package be.heh.clipclap.creators.internal;
 
+import be.heh.clipclap.users.UserApi;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -20,20 +21,20 @@ class CreatorCategoryController {
     record CategorySelection(List<Integer> categoryIds) {}
 
     private final CreatorCategoryService service;
-    private final CurrentUser currentUser;
+    private final UserApi userApi;
 
-    CreatorCategoryController(CreatorCategoryService service, CurrentUser currentUser) {
+    CreatorCategoryController(CreatorCategoryService service, UserApi userApi) {
         this.service = service;
-        this.currentUser = currentUser;
+        this.userApi = userApi;
     }
 
     @GetMapping
     List<Integer> list(Authentication auth) {
-        return service.findMine(currentUser.id(auth));
+        return service.findMine(userApi.requireCurrentUserId(auth));
     }
 
     @PutMapping
     List<Integer> replace(Authentication auth, @RequestBody(required = false) CategorySelection body) {
-        return service.replaceMine(currentUser.id(auth), body == null ? null : body.categoryIds());
+        return service.replaceMine(userApi.requireCurrentUserId(auth), body == null ? null : body.categoryIds());
     }
 }
