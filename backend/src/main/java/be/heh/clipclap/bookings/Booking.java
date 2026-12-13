@@ -13,5 +13,6 @@ public record Booking(
         String status,
         Instant createdAt,
         String refusalMessage,
-        boolean lateCancellation
+        boolean lateCancellation,
+        Long packId
 ) {}

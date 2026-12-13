@@ -36,6 +36,13 @@ class BookingController {
         return bookingService.creer(userApi.requireCurrentUserId(auth), command);
     }
 
+    /** Réservation multiple en pack (#41) : plusieurs créneaux de la même prestation, en une demande. */
+    @PostMapping("/pack")
+    @ResponseStatus(CREATED)
+    List<Booking> creerPack(Authentication auth, @RequestBody BookingPackCommand command) {
+        return bookingService.creerPack(userApi.requireCurrentUserId(auth), command);
+    }
+
     @GetMapping("/{bookingId}")
     BookingDetail detail(Authentication auth, @PathVariable long bookingId) {
         return bookingService.detail(bookingId, userApi.requireCurrentUserId(auth));

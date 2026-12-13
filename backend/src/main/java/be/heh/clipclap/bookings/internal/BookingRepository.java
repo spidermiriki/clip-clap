@@ -25,9 +25,14 @@ class BookingRepository {
     }
 
     Booking create(long clientId, long creatorId, long offeringId, long slotId, BigDecimal totalPrice) {
+        return create(clientId, creatorId, offeringId, slotId, totalPrice, null);
+    }
+
+    /** Variante groupée (#41) : {@code packId} rattache ce créneau au pack qui l'a créé. */
+    Booking create(long clientId, long creatorId, long offeringId, long slotId, BigDecimal totalPrice, Long packId) {
         return jdbc.sql("""
-                INSERT INTO bookings (client_id, creator_id, offering_id, slot_id, total_price)
-                VALUES (:clientId, :creatorId, :offeringId, :slotId, :totalPrice)
+                INSERT INTO bookings (client_id, creator_id, offering_id, slot_id, total_price, booking_pack_id)
+                VALUES (:clientId, :creatorId, :offeringId, :slotId, :totalPrice, :packId)
                 RETURNING *
                 """)
                 .param("clientId", clientId)
@@ -35,7 +40,22 @@ class BookingRepository {
                 .param("offeringId", offeringId)
                 .param("slotId", slotId)
                 .param("totalPrice", totalPrice)
+                .param("packId", packId)
                 .query(BookingRepository::mapBooking)
+                .single();
+    }
+
+    /** Pack d'une réservation multiple (#41) : ce que les bookings créés ensemble ont en commun. */
+    long createPack(long clientId, long creatorId, long offeringId) {
+        return jdbc.sql("""
+                INSERT INTO booking_packs (client_id, creator_id, offering_id)
+                VALUES (:clientId, :creatorId, :offeringId)
+                RETURNING id
+                """)
+                .param("clientId", clientId)
+                .param("creatorId", creatorId)
+                .param("offeringId", offeringId)
+                .query(Long.class)
                 .single();
     }
 
@@ -231,7 +251,8 @@ class BookingRepository {
                 rs.getString("status"),
                 toInstant(rs.getTimestamp("created_at")),
                 rs.getString("refusal_message"),
-                rs.getBoolean("late_cancellation")
+                rs.getBoolean("late_cancellation"),
+                rs.getObject("booking_pack_id", Long.class)
         );
     }
 

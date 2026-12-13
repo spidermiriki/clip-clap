@@ -61,6 +61,14 @@ describe('ProfilPublic (#17)', () => {
     expect(await screen.findByRole('link', { name: 'Réserver' })).toHaveAttribute('href', '/createurs/3/reserver')
   })
 
+  it('propose un lien « Réserver un pack » vers la réservation multiple (#41)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue(PROFIL)
+    renderProfil('/createurs/3')
+
+    expect(await screen.findByRole('link', { name: 'Réserver un pack' }))
+      .toHaveAttribute('href', '/createurs/3/reserver-pack')
+  })
+
   it('masque « Réserver » sans aucune prestation', async () => {
     vi.mocked(getCreatorProfile).mockResolvedValue({ ...PROFIL, offerings: [] })
     renderProfil('/createurs/3')
