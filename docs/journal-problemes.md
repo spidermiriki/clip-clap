@@ -32,6 +32,7 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 | 21 | Mauvaise URL du backend Render | Déploiement | 2026-11-17 |
 | 22 | Variable Vercel nommée `VOTE_API_BASE_URL` au lieu de `VITE_API_BASE_URL` | Déploiement | 2026-11-17 |
 | 23 | PR #150 mergée malgré une demande de changements | Git / revue | 2026-12-05 |
+| 24 | PR #155 mergée avant le tag demandé en revue | Git / revue | 2026-12-13 |
 
 ---
 
@@ -318,6 +319,18 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 
 ---
 
+## 24. PR #155 mergée avant le tag demandé en revue
+
+**Description.** La PR #155 (identification de l'utilisateur connecté via `UserApi`, #127) a été mergée par son auteur le 13/12, 45 secondes après l'approbation, sans attendre le tag `v0.2` demandé en revue. La revue approuvait le code, mais demandait de reporter #127 en v0.3 et de ne merger qu'après la livraison, pour ne pas changer six contrôleurs juste avant les tests sur le déploiement. Même schéma que le problème 23 : une condition posée en revue n'a pas été respectée avant le merge.
+
+**Cause.** L'approbation (« Approve ») débloque le merge dans GitHub, même quand le texte de la revue pose une condition. Une condition écrite dans une revue approuvée n'empêche rien.
+
+**Solution.** La CI de `main` est verte après le merge (`0acbb54`). Plutôt que de poser le tag sur le commit précédent, #155 est intégrée à la v0.2 : label `release:v0.2`, #127 cochée dans le plan de release, et les tests de livraison portent sur `main` avec ce changement.
+
+**Règle retenue.** Une revue qui pose une condition avant le merge n'est pas une approbation : elle reste en commentaire, et l'« Approve » n'est donné qu'une fois la condition remplie. Celui qui merge relit la revue en entier, pas seulement son statut.
+
+---
+
 ## Mises à jour du journal
 
 | Date | Modification | Auteur |
@@ -330,3 +343,4 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 | 2026-11-16 | Problèmes 17 et 18 mis à jour (test d'inscription, merge de #99) ; ajout du problème 20 (encodage des scripts SQL, #102) | Derouck Arredondo Francisco Homero |
 | 2026-11-17 | Ajout des problèmes 21 (mauvaise URL du backend Render) et 22 (variable Vercel `VOTE_API_BASE_URL`), #116 | Derouck Arredondo Francisco Homero |
 | 2026-12-06 | Ajout du problème 23 (PR #150 mergée malgré une demande de changements) ; problèmes 21 et 22 ajoutés au tableau récapitulatif ; complément au problème 18 (#146, PR #147) | Derouck Arredondo Francisco Homero |
+| 2026-12-13 | Ajout du problème 24 (PR #155 mergée avant le tag demandé en revue) | Derouck Arredondo Francisco Homero |
