@@ -323,11 +323,11 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 
 **Description.** La PR #155 (identification de l'utilisateur connecté via `UserApi`, #127) a été mergée par son auteur le 13/12, 45 secondes après l'approbation, sans attendre le tag `v0.2` demandé en revue. La revue approuvait le code, mais demandait de reporter #127 en v0.3 et de ne merger qu'après la livraison, pour ne pas changer six contrôleurs juste avant les tests sur le déploiement. Même schéma que le problème 23 : une condition posée en revue n'a pas été respectée avant le merge.
 
-**Cause.** L'approbation (« Approve ») débloque le merge dans GitHub, même quand le texte de la revue pose une condition. Une condition écrite dans une revue approuvée n'empêche rien.
+**Cause.** L'auteur a mergé sa propre PR, contrairement à la règle « chacun merge les PR de l'autre » ; la condition posée en revue n'a donc pas été vue par celui qui mergeait.
 
 **Solution.** La CI de `main` est verte après le merge (`0acbb54`). Plutôt que de poser le tag sur le commit précédent, #155 est intégrée à la v0.2 : label `release:v0.2`, #127 cochée dans le plan de release, et les tests de livraison portent sur `main` avec ce changement.
 
-**Règle retenue.** Une revue qui pose une condition avant le merge n'est pas une approbation : elle reste en commentaire, et l'« Approve » n'est donné qu'une fois la condition remplie. Celui qui merge relit la revue en entier, pas seulement son statut.
+**Règle retenue.** Seul le relecteur merge. Une revue dont une condition n'est pas encore remplie se poste en « Request changes », et passe en « Approve » une fois la condition remplie.
 
 ---
 
