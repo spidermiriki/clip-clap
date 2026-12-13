@@ -1,7 +1,9 @@
 package be.heh.clipclap.users;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -9,6 +11,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.transaction.annotation.Transactional;
 
 import be.heh.clipclap.TestcontainersConfiguration;
@@ -85,6 +90,37 @@ class UserApiTest {
 	@Test
 	void findEmails_ensembleVide_renvoieVide() {
 		assertThat(userApi.findEmails(Set.of())).isEmpty();
+	}
+
+	@Test
+	void requireCurrentUserId_subConnu_renvoieIdDeLUtilisateur() {
+		long id = insertUser("carol@example.com", "zitadel-sub-carol");
+		var auth = new UsernamePasswordAuthenticationToken("zitadel-sub-carol", null);
+
+		assertThat(userApi.requireCurrentUserId(auth)).isEqualTo(id);
+	}
+
+	@Test
+	void requireCurrentUserId_authentificationNulle_leveUnauthenticatedException() {
+		assertThatThrownBy(() -> userApi.requireCurrentUserId(null))
+				.isInstanceOf(UnauthenticatedException.class);
+	}
+
+	@Test
+	void requireCurrentUserId_authentificationAnonyme_leveUnauthenticatedException() {
+		var auth = new AnonymousAuthenticationToken(
+				"key", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
+
+		assertThatThrownBy(() -> userApi.requireCurrentUserId(auth))
+				.isInstanceOf(UnauthenticatedException.class);
+	}
+
+	@Test
+	void requireCurrentUserId_subInconnu_leveUserNotFoundException() {
+		var auth = new UsernamePasswordAuthenticationToken("zitadel-sub-inconnu-carol", null);
+
+		assertThatThrownBy(() -> userApi.requireCurrentUserId(auth))
+				.isInstanceOf(UserNotFoundException.class);
 	}
 
 	private long insertUser(String email, String sub) {

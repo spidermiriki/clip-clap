@@ -4,10 +4,22 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import org.springframework.security.core.Authentication;
+
 /**
  * API publique du module users, utilisable par les autres modules.
  */
 public interface UserApi {
+
+	/**
+	 * Identifiant interne de l'utilisateur actuellement authentifié.
+	 *
+	 * @param authentication authentification de la requête courante, {@code null} si absente
+	 * @return l'id de la table {@code users} correspondant au sub du token
+	 * @throws UnauthenticatedException si {@code authentication} est {@code null} ou anonyme
+	 * @throws UserNotFoundException si aucun compte ne correspond au sub du token
+	 */
+	long requireCurrentUserId(Authentication authentication);
 
 	/**
 	 * Retrouve l'identifiant interne d'un utilisateur à partir de son identifiant Zitadel.

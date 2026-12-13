@@ -1,6 +1,7 @@
 package be.heh.clipclap.offerings.internal;
 
 import be.heh.clipclap.offerings.AvailableSlot;
+import be.heh.clipclap.users.UserApi;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -36,12 +37,12 @@ class AvailabilityController {
 
     private final AvailabilityService availabilityService;
     private final OfferingRepository offerings;
-    private final CurrentUser currentUser;
+    private final UserApi userApi;
 
-    AvailabilityController(AvailabilityService availabilityService, OfferingRepository offerings, CurrentUser currentUser) {
+    AvailabilityController(AvailabilityService availabilityService, OfferingRepository offerings, UserApi userApi) {
         this.availabilityService = availabilityService;
         this.offerings = offerings;
-        this.currentUser = currentUser;
+        this.userApi = userApi;
     }
 
     // ── Créateur connecté ───────────────────────────────────────────────────
@@ -53,29 +54,29 @@ class AvailabilityController {
                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         LocalDate debut = from != null ? from : LocalDate.now(BRUXELLES);
         LocalDate fin = to != null ? to : debut.plusDays(30);
-        return availabilityService.listMine(currentUser.id(auth), debut, fin);
+        return availabilityService.listMine(userApi.requireCurrentUserId(auth), debut, fin);
     }
 
     @PostMapping("/me/slots")
     @ResponseStatus(HttpStatus.CREATED)
     AvailableSlot create(Authentication auth, @RequestBody SlotCommand command) {
-        return availabilityService.create(currentUser.id(auth), command.start(), command.end());
+        return availabilityService.create(userApi.requireCurrentUserId(auth), command.start(), command.end());
     }
 
     @DeleteMapping("/me/slots/{slotId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(Authentication auth, @PathVariable long slotId) {
-        availabilityService.delete(currentUser.id(auth), slotId);
+        availabilityService.delete(userApi.requireCurrentUserId(auth), slotId);
     }
 
     @GetMapping("/me/settings")
     AvailabilityRepository.Settings settings(Authentication auth) {
-        return availabilityService.settings(currentUser.id(auth));
+        return availabilityService.settings(userApi.requireCurrentUserId(auth));
     }
 
     @PutMapping("/me/settings")
     AvailabilityRepository.Settings saveSettings(Authentication auth, @RequestBody SettingsCommand command) {
-        return availabilityService.saveSettings(currentUser.id(auth), command.minNoticeHours(), command.bufferMinutes());
+        return availabilityService.saveSettings(userApi.requireCurrentUserId(auth), command.minNoticeHours(), command.bufferMinutes());
     }
 
     // ── Client : créneaux réservables d'un créateur ─────────────────────────
