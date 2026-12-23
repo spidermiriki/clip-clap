@@ -15,18 +15,24 @@ export default function MesAlbums() {
   const [albums, setAlbums] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [sansProfil, setSansProfil] = useState(false)
+  // Erreur de chargement et « pas de profil » rangés avec le jeton qui les a produits : un nouveau
+  // jeton les efface au rendu, sans remise à zéro dans l'effet de chargement (#138)
+  const [erreurChargementPour, setErreurChargementPour] = useState(null)
+  const [sansProfilPour, setSansProfilPour] = useState(null)
+  const erreurChargement = erreurChargementPour?.token === token ? erreurChargementPour.message : null
+  const sansProfil = sansProfilPour?.token === token
+  // Erreurs d'action dans un état simple : un jeton renouvelé pendant l'action ne les masque pas
+  // (revue de #161)
   const [error, setError] = useState(null)
   const [nouveauNom, setNouveauNom] = useState('')
   const [renommage, setRenommage] = useState(null)
   const [envoi, setEnvoi] = useState(null)
 
-  // Relancé à chaque nouveau token (renouvellement silencieux de la session) : on repart d'un état
-  // propre, et une réponse arrivée après une plus récente est ignorée (#129, comme #119)
+  // Relancé à chaque nouveau token (renouvellement silencieux de la session) : l'erreur et « pas de
+  // profil » du jeton précédent ne s'affichent plus (voir plus haut), et une réponse arrivée
+  // après une plus récente est ignorée (#129, comme #119)
   useEffect(() => {
     let ignore = false
-    setError(null)
-    setSansProfil(false)
     listMyAlbums(token)
       .then((result) => {
         if (ignore) return
@@ -35,8 +41,9 @@ export default function MesAlbums() {
       })
       .catch((err) => {
         if (ignore) return
-        if (err?.status === 404) setSansProfil(true)
-        else setError(err?.message ?? 'Impossible de charger vos albums.')
+        // Setters stables uniquement : l'effet ne dépend que du jeton
+        if (err?.status === 404) setSansProfilPour({ token })
+        else setErreurChargementPour({ token, message: err?.message ?? 'Impossible de charger vos albums.' })
       })
       .finally(() => {
         if (!ignore) setLoading(false)
@@ -143,6 +150,7 @@ export default function MesAlbums() {
   return (
     <main className={styles.container}>
       <h1>Mes albums</h1>
+      {erreurChargement && <p role="alert" className={styles.error}>{erreurChargement}</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
 
       <div className={styles.layout}>

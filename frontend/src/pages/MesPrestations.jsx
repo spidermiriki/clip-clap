@@ -26,7 +26,14 @@ export default function MesPrestations() {
 
   const [offerings, setOfferings] = useState([])
   const [loading, setLoading] = useState(true)
-  const [sansProfil, setSansProfil] = useState(false)
+  // Erreur de chargement et « pas de profil » rangés avec le jeton qui les a produits : un nouveau
+  // jeton les efface au rendu, sans remise à zéro dans l'effet de chargement (#138)
+  const [erreurChargementPour, setErreurChargementPour] = useState(null)
+  const [sansProfilPour, setSansProfilPour] = useState(null)
+  const erreurChargement = erreurChargementPour?.token === token ? erreurChargementPour.message : null
+  const sansProfil = sansProfilPour?.token === token
+  // Erreurs d'action dans un état simple : un jeton renouvelé pendant l'action ne les masque pas
+  // (revue de #161)
   const [error, setError] = useState(null)
   const [formulaire, setFormulaire] = useState(FORMULAIRE_VIDE)
   // null : nouvelle prestation ; sinon l'id de la prestation modifiée
@@ -39,20 +46,20 @@ export default function MesPrestations() {
     getCategories().then(setCategories).catch(() => setCategories([]))
   }, [])
 
-  // Relancé à chaque nouveau token (renouvellement silencieux de la session) : on repart d'un état
-  // propre, et une réponse arrivée après une plus récente est ignorée (revue de #119)
+  // Relancé à chaque nouveau token (renouvellement silencieux de la session) : l'erreur et « pas de
+  // profil » du jeton précédent ne s'affichent plus (voir plus haut), et une réponse arrivée
+  // après une plus récente est ignorée (revue de #119)
   useEffect(() => {
     let ignore = false
-    setError(null)
-    setSansProfil(false)
     listMyOfferings(token)
       .then((result) => {
         if (!ignore) setOfferings(result)
       })
       .catch((err) => {
         if (ignore) return
-        if (err?.status === 404) setSansProfil(true)
-        else setError(err?.message ?? 'Impossible de charger vos prestations.')
+        // Setters stables uniquement : l'effet ne dépend que du jeton
+        if (err?.status === 404) setSansProfilPour({ token })
+        else setErreurChargementPour({ token, message: err?.message ?? 'Impossible de charger vos prestations.' })
       })
       .finally(() => {
         if (!ignore) setLoading(false)
@@ -150,6 +157,7 @@ export default function MesPrestations() {
   return (
     <main className={styles.container}>
       <h1>Mes prestations</h1>
+      {erreurChargement && <p role="alert" className={styles.error}>{erreurChargement}</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
 
       <div className={styles.layout}>

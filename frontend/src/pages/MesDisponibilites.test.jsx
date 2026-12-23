@@ -151,4 +151,20 @@ describe('MesDisponibilites (#28)', () => {
     expect(screen.queryByText('18:00 – 19:00')).not.toBeInTheDocument()
     expect(screen.getByText('10:00 – 11:00')).toBeInTheDocument()
   })
+
+  it("affiche l'erreur d'une action même si le jeton est renouvelé pendant l'action (revue de #161)", async () => {
+    vi.mocked(listMySlots).mockResolvedValue([VENDREDI])
+    let refuser
+    vi.mocked(deleteSlot).mockReturnValue(new Promise((_, reject) => { refuser = reject }))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { rerender } = renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Supprimer le créneau de 14:00/ }))
+
+    auth.token = 'jeton-renouvele'
+    rerender(page())
+    await vi.waitFor(() => expect(listMySlots).toHaveBeenCalledWith('jeton-renouvele'))
+    await act(async () => refuser({ status: 409, message: 'Ce créneau est réservé.' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ce créneau est réservé.')
+  })
 })
