@@ -15,18 +15,22 @@ export default function MesAlbums() {
   const [albums, setAlbums] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [sansProfil, setSansProfil] = useState(false)
-  const [error, setError] = useState(null)
+  // Erreur et « pas de profil » rangés avec le jeton qui les a produits : un nouveau jeton les
+  // efface au rendu, sans remise à zéro dans l'effet de chargement (#138)
+  const [erreurPour, setErreurPour] = useState(null)
+  const [sansProfilPour, setSansProfilPour] = useState(null)
+  const error = erreurPour?.token === token ? erreurPour.message : null
+  const sansProfil = sansProfilPour?.token === token
+  const setError = (message) => setErreurPour(message == null ? null : { token, message })
   const [nouveauNom, setNouveauNom] = useState('')
   const [renommage, setRenommage] = useState(null)
   const [envoi, setEnvoi] = useState(null)
 
-  // Relancé à chaque nouveau token (renouvellement silencieux de la session) : on repart d'un état
-  // propre, et une réponse arrivée après une plus récente est ignorée (#129, comme #119)
+  // Relancé à chaque nouveau token (renouvellement silencieux de la session) : l'erreur et « pas de
+  // profil » du jeton précédent ne s'affichent plus (voir plus haut), et une réponse arrivée
+  // après une plus récente est ignorée (#129, comme #119)
   useEffect(() => {
     let ignore = false
-    setError(null)
-    setSansProfil(false)
     listMyAlbums(token)
       .then((result) => {
         if (ignore) return
@@ -35,8 +39,9 @@ export default function MesAlbums() {
       })
       .catch((err) => {
         if (ignore) return
-        if (err?.status === 404) setSansProfil(true)
-        else setError(err?.message ?? 'Impossible de charger vos albums.')
+        // Setters stables (et non les raccourcis recréés à chaque rendu) : l'effet ne dépend que du jeton
+        if (err?.status === 404) setSansProfilPour({ token })
+        else setErreurPour({ token, message: err?.message ?? 'Impossible de charger vos albums.' })
       })
       .finally(() => {
         if (!ignore) setLoading(false)
