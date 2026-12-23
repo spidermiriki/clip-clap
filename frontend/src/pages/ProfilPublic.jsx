@@ -212,6 +212,14 @@ export default function ProfilPublic() {
                   {review.rating} / 5 · {DATE_AVIS.format(new Date(review.createdAt))}
                 </p>
                 <p>{review.comment}</p>
+                {peutSignaler && (
+                  <BoutonSignaler
+                    targetType="REVIEW"
+                    targetId={review.id}
+                    libelle={`l'avis du ${DATE_AVIS.format(new Date(review.createdAt))}`}
+                    token={auth.user?.access_token}
+                  />
+                )}
               </li>
             ))}
           </ul>
