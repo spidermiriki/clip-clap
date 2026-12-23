@@ -27,9 +27,9 @@
 .avatar {
   width: 112px;
   height: 112px;
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
-  background: var(--accent);
+  background: var(--noir);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -43,9 +43,8 @@
 }
 
 .avatar span {
-  font-size: 2.5rem;
-  font-weight: 600;
-  color: #fff;
+  font: 600 3.5rem/1 var(--heading);
+  color: var(--blanc);
 }
 
 section h2 {
@@ -97,7 +96,7 @@ section p {
   padding: 0.5rem 1.1rem;
   border-radius: 6px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
   text-decoration: none;
 }
@@ -107,7 +106,7 @@ section p {
   padding: 0.5rem 1.1rem;
   border-radius: 6px;
   border: 1px solid var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   text-decoration: none;
 }

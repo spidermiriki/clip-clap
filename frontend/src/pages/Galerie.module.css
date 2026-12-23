@@ -28,6 +28,13 @@
 }
 
 .filtres input,
+.filtres select,
+.filtres button {
+  height: 2.6rem;
+  box-sizing: border-box;
+}
+
+.filtres input,
 .filtres select {
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--border);
@@ -36,12 +43,13 @@
 }
 
 .filtres button {
-  padding: 0.5rem 1.1rem;
+  padding: 0 1.1rem;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: none;
   border-radius: 6px;
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -66,7 +74,7 @@
 .errorBox button {
   padding: 0.4rem 1.1rem;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: none;
   border-radius: 6px;
   font: inherit;
@@ -74,50 +82,41 @@
   cursor: pointer;
 }
 
-/* Grille ------------------------------------------------------------------- */
+/* Grille : une planche-contact, chaque créateur est une vue au format 4:3 ------ */
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 42%), 1fr));
+  gap: 1.75rem 1.25rem;
   list-style: none;
   padding: 0;
-  margin: 1.5rem 0 0;
+  margin: 2rem 0 0;
 }
 
 .card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1.25rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-  text-align: center;
-  height: 100%;
-  box-sizing: border-box;
+  display: block;
   color: inherit;
   text-decoration: none;
 }
 
-.card:hover,
-.card:focus-visible {
-  border-color: var(--accent);
-}
-
-/* Avatar ------------------------------------------------------------------- */
-
 .avatar {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 0.6rem;
   overflow: hidden;
-  background: var(--accent);
+  background: var(--noir);
+  border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+}
+
+.card:hover .avatar,
+.card:focus-visible .avatar {
+  outline: 3px solid var(--accent);
+}
+
+.card:focus-visible {
+  outline: none;
 }
 
 .avatar img {
@@ -127,23 +126,18 @@
 }
 
 .avatar span {
-  font-size: 1.75rem;
-  font-weight: 600;
-  color: #fff;
-  line-height: 1;
+  font: 600 4rem/1 var(--heading);
+  color: var(--blanc);
 }
 
-/* Texte -------------------------------------------------------------------- */
-
 .name {
-  font-weight: 500;
+  font: 600 1.25rem/1.2 var(--heading);
   color: var(--text-h);
-  font-size: 0.95rem;
   margin: 0;
 }
 
 .location {
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   color: var(--text);
   margin: 0;
 }
@@ -161,7 +155,7 @@
 .pagination button {
   padding: 0.4rem 1.1rem;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: none;
   border-radius: 6px;
   font: inherit;

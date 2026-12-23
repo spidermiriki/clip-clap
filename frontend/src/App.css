@@ -11,41 +11,187 @@
 .auth-page button {
   padding: 12px 20px;
   font-size: 16px;
-  border: 2px solid currentColor;
-  border-radius: 6px;
-  background: transparent;
+  border: none;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .auth-page button.link {
   padding: 0;
-  border: none;
+  background: transparent;
+  color: var(--accent-text);
   text-decoration: underline;
 }
 
 .auth-error {
-  color: #b42318;
+  color: #dc2626;
 }
 
 .auth-hint {
   font-size: 14px;
 }
 
+/* Barre de navigation : un clap de cinéma, avec ses bandes en haut. Noire dans les deux thèmes. */
 .app-nav {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 16px 24px;
-  border-bottom: 1px solid #ddd;
+  background: var(--noir);
+  color: var(--blanc);
 }
 
+.app-nav::before {
+  content: '';
+  display: block;
+  height: 14px;
+  background: repeating-linear-gradient(115deg, var(--blanc) 0 28px, var(--noir) 28px 56px);
+  border-bottom: 1px solid #444;
+}
+
+.app-nav__barre {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.75rem;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0.6rem 1.25rem;
+  min-height: 64px;
+  box-sizing: border-box;
+}
+
+.app-nav__marque {
+  color: var(--blanc);
+  font: 700 1.75rem/1 var(--heading);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-nav__marque span {
+  color: var(--or);
+}
+
+.app-nav__menu {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.4rem;
+}
+
+.app-nav__menu a,
 .app-nav button.link {
-  padding: 0;
+  padding: 0.35rem 0;
   border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
   background: transparent;
-  text-decoration: underline;
-  cursor: pointer;
+  color: var(--blanc);
   font: inherit;
+  font-size: 1rem;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-nav__menu a:hover,
+.app-nav button.link:hover {
+  color: var(--or);
+}
+
+/* Page courante : posé par NavLink */
+.app-nav__menu a[aria-current='page'] {
+  border-bottom-color: var(--or);
+}
+
+.app-nav__compte {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.4rem;
+  min-width: 0;
+}
+
+.app-nav__email {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #b8b8b8;
+  font-size: 0.9rem;
+}
+
+.app-nav__menu a.app-nav__inscription {
+  padding: 0.4rem 1rem;
+  border: none;
+  border-radius: 4px;
+  background: var(--or);
+  color: var(--noir);
+  font-weight: 600;
+}
+
+.app-nav__menu a.app-nav__inscription:hover {
+  background: var(--blanc);
+  color: var(--noir);
+}
+
+.app-nav__bouton {
+  display: none;
+  margin-left: auto;
+  border-color: var(--blanc);
+  background: transparent;
+  color: var(--blanc);
+}
+
+/* Un créateur a six liens : sous cette largeur, ils passent dans un menu à ouvrir */
+@media (max-width: 1279px) {
+  .app-nav__barre {
+    flex-wrap: wrap;
+  }
+
+  .app-nav__bouton {
+    display: block;
+  }
+
+  .app-nav__menu {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-bottom: 1rem;
+  }
+
+  .app-nav__menu--ouvert {
+    display: flex;
+  }
+
+  .app-nav__compte {
+    margin: 0.5rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid #444;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+/* Un visiteur n'a que trois liens : ils tiennent sans menu */
+@media (min-width: 620px) {
+  .app-nav--visiteur .app-nav__bouton {
+    display: none;
+  }
+
+  .app-nav--visiteur .app-nav__menu {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    padding-bottom: 0;
+  }
+
+  .app-nav--visiteur .app-nav__compte {
+    margin: 0 0 0 auto;
+    padding-top: 0;
+    border-top: none;
+    width: auto;
+  }
 }
 
 .role-choice {
@@ -59,12 +205,13 @@
   align-items: center;
   gap: 8px;
   padding: 20px;
-  border: 2px solid currentColor;
-  border-radius: 6px;
+  border: 2px solid var(--border);
+  border-radius: 4px;
   cursor: pointer;
 }
 
 .role-card--selected {
-  border-color: #1a56db;
-  background: #eef2ff;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-h);
 }

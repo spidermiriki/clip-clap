@@ -1,16 +1,26 @@
+/* Charte Clic & Clap : noir, blanc et or. Une couleur se change ici, jamais dans les pages.
+   L'or remplit les boutons, toujours avec un texte noir ; en texte sur fond blanc, il n'est lisible
+   que dans sa version foncée (--accent-text). */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --accent: #aa3bff;
+  --noir: #000;
+  --blanc: #fff;
+  --or: #d4a72c;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --text: #555;
+  --text-h: var(--noir);
+  --bg: var(--blanc);
+  --border: #d6d6d6;
+  --accent: var(--or);
+  --on-accent: var(--noir);
+  --accent-text: #7a5a00;
+  --accent-soft: #fbf4dc;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
+  --sans: 'Barlow', 'Segoe UI', sans-serif;
+  --heading: 'Barlow Condensed', 'Barlow', sans-serif;
+
+  font: 18px/150% var(--sans);
   color-scheme: light dark;
+  accent-color: var(--accent);
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -25,11 +35,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --accent: #c084fc;
+    --text: #b8b8b8;
+    --text-h: var(--blanc);
+    --bg: var(--noir);
+    --border: #3d3d3d;
+    --accent-text: #e6c25a;
+    --accent-soft: #2b2208;
   }
 }
 
@@ -45,22 +56,65 @@ body {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--heading);
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.15;
   color: var(--text-h);
 }
 
 h1 {
-  font-size: 2rem;
-  margin: 1.5rem 0 1rem;
+  font-size: 2.5rem;
+  margin: 1.5rem 0 0.75rem;
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   margin: 0 0 0.5rem;
 }
 
 p {
   margin: 0;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Boutons et champs par défaut. :where() a une spécificité nulle : les styles d'une page gagnent. */
+:where(button) {
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--text-h);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  cursor: pointer;
+}
+
+:where(button[type='submit']) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+:where(button:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
 }
