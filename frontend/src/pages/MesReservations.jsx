@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from 'react-oidc-context'
 import { cancelBooking, getClientBookings } from '../api/clientBookings'
+import AvisClient from '../components/AvisClient'
 import { formatCreneau, formatPrix, STATUTS_RESERVATION } from '../format'
 import styles from './MesReservations.module.css'
 
@@ -110,6 +111,7 @@ export default function MesReservations() {
               ))}
             </ul>
           )}
+          <AvisClient reservations={donnees} token={token} />
         </>
       )}
     </main>
