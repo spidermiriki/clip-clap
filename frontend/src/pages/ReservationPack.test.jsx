@@ -85,15 +85,43 @@ describe('ReservationPack (#41, scénarios 25 et 26)', () => {
     expect(screen.getByRole('button', { name: 'Envoyer le pack' })).toBeDisabled()
   })
 
-  it('calcule le total à partir du prix de base, des options et du nombre de créneaux', async () => {
+  it('affiche le total avec 5 % de réduction pour 2 créneaux, options comprises (#43, scénario 25)', async () => {
     await choisirPrestationEtDate()
 
     fireEvent.click(screen.getByRole('button', { name: /09:00/ }))
     fireEvent.click(screen.getByRole('button', { name: /11:00/ }))
 
-    expect(screen.getByText(/Total : 200,00\s€/)).toBeInTheDocument()
+    expect(screen.getByText(/Sous-total : 200,00\s€/)).toBeInTheDocument()
+    expect(screen.getByText(/Réduction pack \(5 %\) : − 10,00\s€/)).toBeInTheDocument()
+    expect(screen.getByText(/Total : 190,00\s€/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: /Drone/ }))
-    expect(screen.getByText(/Total : 240,00\s€/)).toBeInTheDocument()
+    expect(screen.getByText(/Total : 228,00\s€/)).toBeInTheDocument()
+  })
+
+  it('passe à 10 % de réduction dès 4 créneaux (#43, scénario 26)', async () => {
+    vi.mocked(getAvailableSlots).mockResolvedValue([9, 11, 13, 15].map((heure, index) => ({
+      id: index + 1,
+      start: `2027-04-02T${String(heure).padStart(2, '0')}:00:00+02:00`,
+      end: `2027-04-02T${String(heure + 1).padStart(2, '0')}:00:00+02:00`,
+    })))
+    await choisirPrestationEtDate()
+
+    for (const heure of ['09:00 –', '11:00 –', '13:00 –']) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(heure) }))
+    }
+    expect(screen.getByText(/Total : 285,00\s€/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /15:00 –/ }))
+    expect(screen.getByText(/Réduction pack \(10 %\) : − 40,00\s€/)).toBeInTheDocument()
+    expect(screen.getByText(/Total : 360,00\s€/)).toBeInTheDocument()
+  })
+
+  it("n'affiche aucune réduction pour un seul créneau (#43)", async () => {
+    await choisirPrestationEtDate()
+    fireEvent.click(screen.getByRole('button', { name: /09:00/ }))
+
+    expect(screen.queryByText(/Réduction pack/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Total : 100,00\s€/)).toBeInTheDocument()
   })
 
   it('envoie le pack choisi et affiche le statut En attente', async () => {

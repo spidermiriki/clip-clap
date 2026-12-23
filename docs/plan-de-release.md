@@ -93,8 +93,8 @@
 
 #### Séance 8
 - [ ] **(Gedeon)** Réservation multiple : sélectionner plusieurs créneaux en une seule fois
-- [ ] **(Gedeon)** Total calculé automatiquement (prestations + options)
-- [ ] **(Gedeon)** Promo dégressive : 5 % dès 2 rendez-vous, 10 % dès 4 — affiché uniquement, sans paiement en ligne
+- [x] **(Gedeon)** Total calculé automatiquement (prestations + options)
+- [x] **(Gedeon)** Promo dégressive : 5 % dès 2 rendez-vous, 10 % dès 4 — sans paiement en ligne (#43)
 - [ ] **(Gedeon)** Atomicité : si un créneau du pack n'est plus libre, toute la réservation est refusée
 
 #### Séance 9
