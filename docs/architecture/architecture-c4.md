@@ -238,7 +238,7 @@ Le cours présente le niveau 4 comme un diagramme de classes UML, généré depu
 |-------|-----------|------|
 | Controller | BookingController | Créer (simple ou pack), annuler, confirmer, refuser, marquer terminée, lister |
 | Service | BookingService | Statuts, anti-collision, atomicité du pack, promo, annulation tardive |
-| API (racine du module) | BookingApi | Porte d'entrée publique utilisée par `reputation` et `admin` |
+| API (racine du module) | BookingApi | Porte d'entrée publique : comptage des réservations par statut pour les statistiques d'`admin` (#52). `reputation` passe par l'événement `BookingStatusChanged` |
 | API (racine du module) | BookingConfirmed, BookingRequested… | Événements publiés (records) |
 | Scheduler | ExpirationScheduler | Passe en « Expirée » les demandes sans réponse depuis 7 jours et libère le créneau |
 | Repository | JdbcBookingRepository | Réservations et lignes de pack |

@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 /**
- * Statistiques de la plateforme pour l'administrateur (#52). La base de test peut contenir des
+ * Statistiques de la plateforme pour l'administrateur (#52, scénario 39 bis). La base de test peut contenir des
  * données d'autres tests : les comptages sont vérifiés par différence avant / après insertion.
  */
 @SpringBootTest

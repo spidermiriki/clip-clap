@@ -69,6 +69,7 @@ Ils couvrent les scénarios fonctionnels principaux décrits dans [fonctionnalit
 | 37 | Un créateur répond à toutes ses demandes en moins de 24 h | Badge « Réponse rapide » affiché sur son profil |
 | 38 | Un créateur a moins de 3 prestations terminées | Badge « Nouveau » affiché |
 | 39 | Un admin suspend un compte utilisateur | Utilisateur ne peut plus se connecter, profil retiré de la galerie |
+| 39 bis | Un admin ouvre le back-office (#52) | Comptes par rôle (dont suspendus), réservations par statut (un pack compte une réservation par créneau) et créateurs validés / en attente / refusés affichés |
 | 40 | On tente de supprimer une prestation liée à une réservation confirmée | Action bloquée, message d'erreur |
 
 ---
