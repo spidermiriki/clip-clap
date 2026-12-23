@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Avis et notes (#45) : un avis (note de 1 à 5 et texte) par prestation terminée, déposé par son
@@ -111,6 +112,13 @@ class ReviewService implements ReputationApi {
         long terminees = reviews.countCompleted();
         return new GlobalStats(terminees == 0 ? null : terminees, reviews.averageRating(),
                 responses.averageResponseHours());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PublicReview> findReview(long reviewId) {
+        return reviews.findById(reviewId).map(review -> new PublicReview(review.id(), review.rating(),
+                review.comment(), review.createdAt(), review.updatedAt()));
     }
 
     private static int validerNote(Integer rating) {

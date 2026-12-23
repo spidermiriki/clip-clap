@@ -1,5 +1,9 @@
 package be.heh.clipclap.reputation;
 
+import be.heh.clipclap.reputation.CreatorReviews.PublicReview;
+
+import java.util.Optional;
+
 /**
  * API publique du module reputation, utilisable par les autres modules.
  */
@@ -18,4 +22,13 @@ public interface ReputationApi {
      * moyen de réponse des créateurs, calculés sur les données de reputation.
      */
     GlobalStats findGlobalStats();
+
+    /**
+     * Un avis publié (#46) : le module moderation vérifie qu'il existe avant de le laisser signaler,
+     * et affiche son texte dans le back-office, sans lire la table reviews.
+     *
+     * @param reviewId identifiant de l'avis
+     * @return l'avis tel qu'affiché sur le profil public, vide s'il n'existe pas (ou plus)
+     */
+    Optional<PublicReview> findReview(long reviewId);
 }

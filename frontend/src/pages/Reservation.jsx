@@ -21,8 +21,8 @@ export default function Reservation() {
 
   const [offeringId, setOfferingId] = useState('')
   const [date, setDate] = useState('')
-  const [slots, setSlots] = useState([])
-  const [slotsLoading, setSlotsLoading] = useState(false)
+  // Liste rangée avec la recherche (créateur, prestation, date) qui l'a produite (#138)
+  const [creneaux, setCreneaux] = useState({ recherche: null, liste: [] })
   const [slotId, setSlotId] = useState('')
   const [optionIds, setOptionIds] = useState(new Set())
 
@@ -53,27 +53,30 @@ export default function Reservation() {
 
   const offering = profile?.offerings?.find((o) => String(o.id) === offeringId) ?? null
 
-  // Nouvelle liste de créneaux à chaque changement de prestation ou de date
+  // Calculés au rendu : dès que la prestation ou la date change, l'ancienne liste ne correspond
+  // plus à la recherche et disparaît, sans remise à zéro dans l'effet (#138)
+  const recherche = offeringId && date ? `${userId}|${offeringId}|${date}` : null
+  const aJour = creneaux.recherche === recherche
+  const slots = aJour ? creneaux.liste : []
+  const slotsLoading = recherche !== null && !aJour
+  // Le choix ne compte que si le créneau est encore dans la liste affichée
+  const creneauChoisi = slots.some((s) => String(s.id) === slotId)
+
+  // Nouvelle liste à chaque changement de prestation ou de date, et à chaque nouveau jeton
   useEffect(() => {
-    setSlotId('')
-    setSlots([])
-    if (!offeringId || !date) return
+    if (!recherche) return
     let ignore = false
-    setSlotsLoading(true)
     getAvailableSlots(userId, date, offeringId, token)
-      .then((result) => {
-        if (!ignore) setSlots(result)
+      .then((liste) => {
+        if (!ignore) setCreneaux({ recherche, liste })
       })
       .catch(() => {
-        if (!ignore) setSlots([])
-      })
-      .finally(() => {
-        if (!ignore) setSlotsLoading(false)
+        if (!ignore) setCreneaux({ recherche, liste: [] })
       })
     return () => {
       ignore = true
     }
-  }, [userId, offeringId, date, token])
+  }, [recherche, userId, offeringId, date, token])
 
   function toggleOption(id) {
     setOptionIds((prev) => {
@@ -105,7 +108,10 @@ export default function Reservation() {
       if (err?.status === 409) {
         // Le créneau choisi vient d'être pris : on retire le choix et on recharge la liste
         setSlotId('')
-        getAvailableSlots(userId, date, offeringId, token).then(setSlots).catch(() => {})
+        getAvailableSlots(userId, date, offeringId, token)
+          // Ignoré si le client a changé de date ou de prestation entre-temps
+          .then((liste) => setCreneaux((prev) => (prev.recherche === recherche ? { recherche, liste } : prev)))
+          .catch(() => {})
       }
     } finally {
       setEnvoi(false)
@@ -149,6 +155,7 @@ export default function Reservation() {
             onChange={(e) => {
               setOfferingId(e.target.value)
               setOptionIds(new Set())
+              setSlotId('')
             }}
           >
             <option value="" disabled>Choisissez une prestation</option>
@@ -164,7 +171,15 @@ export default function Reservation() {
           <h2 id="titre-creneau">2. Calendrier des créneaux libres</h2>
           <label>
             Date
-            <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+            <input
+              type="date"
+              required
+              value={date}
+              onChange={(e) => {
+                setDate(e.target.value)
+                setSlotId('')
+              }}
+            />
           </label>
           {slotsLoading && <p>Chargement des créneaux…</p>}
           {!slotsLoading && date && offeringId && slots.length === 0 && (
@@ -207,7 +222,7 @@ export default function Reservation() {
         <section aria-labelledby="titre-recap" className={styles.recap}>
           <h2 id="titre-recap">Récapitulatif</h2>
           <p className={styles.total}>Total : {formatPrix(total)}</p>
-          <button type="submit" disabled={!offeringId || !slotId || envoi}>Envoyer</button>
+          <button type="submit" disabled={!creneauChoisi || envoi}>Envoyer</button>
         </section>
       </form>
     </main>

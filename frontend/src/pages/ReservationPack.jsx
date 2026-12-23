@@ -20,8 +20,8 @@ export default function ReservationPack() {
 
   const [offeringId, setOfferingId] = useState('')
   const [date, setDate] = useState('')
-  const [slots, setSlots] = useState([])
-  const [slotsLoading, setSlotsLoading] = useState(false)
+  // Liste rangée avec la recherche (créateur, prestation, date) qui l'a produite (#138)
+  const [creneaux, setCreneaux] = useState({ recherche: null, liste: [] })
   const [optionIds, setOptionIds] = useState(new Set())
   // Map plutôt que Set : garde le créneau (horaires) affiché dans « Créneaux choisis », pas que son id
   const [selection, setSelection] = useState(new Map())
@@ -53,31 +53,35 @@ export default function ReservationPack() {
 
   const offering = profile?.offerings?.find((o) => String(o.id) === offeringId) ?? null
 
-  // Changer de prestation vide la sélection : les créneaux choisis la concernaient
-  useEffect(() => {
-    setSelection(new Map())
-    setOptionIds(new Set())
-  }, [offeringId])
+  // Calculés au rendu : dès que la prestation ou la date change, l'ancienne liste ne correspond
+  // plus à la recherche et disparaît, sans remise à zéro dans l'effet (#138)
+  const recherche = offeringId && date ? `${userId}|${offeringId}|${date}` : null
+  const aJour = creneaux.recherche === recherche
+  const slots = aJour ? creneaux.liste : []
+  const slotsLoading = recherche !== null && !aJour
 
+  // Nouvelle liste à chaque changement de prestation ou de date, et à chaque nouveau jeton
   useEffect(() => {
-    setSlots([])
-    if (!offeringId || !date) return
+    if (!recherche) return
     let ignore = false
-    setSlotsLoading(true)
     getAvailableSlots(userId, date, offeringId, token)
-      .then((result) => {
-        if (!ignore) setSlots(result)
+      .then((liste) => {
+        if (!ignore) setCreneaux({ recherche, liste })
       })
       .catch(() => {
-        if (!ignore) setSlots([])
-      })
-      .finally(() => {
-        if (!ignore) setSlotsLoading(false)
+        if (!ignore) setCreneaux({ recherche, liste: [] })
       })
     return () => {
       ignore = true
     }
-  }, [userId, offeringId, date, token])
+  }, [recherche, userId, offeringId, date, token])
+
+  // Changer de prestation vide la sélection : les créneaux choisis la concernaient
+  function changerPrestation(id) {
+    setOfferingId(id)
+    setSelection(new Map())
+    setOptionIds(new Set())
+  }
 
   function toggleOption(id) {
     setOptionIds((prev) => {
@@ -162,7 +166,7 @@ export default function ReservationPack() {
       <form onSubmit={envoyer} className={styles.formulaire}>
         <section aria-labelledby="titre-prestation">
           <h2 id="titre-prestation">Choix de la prestation</h2>
-          <select required value={offeringId} onChange={(e) => setOfferingId(e.target.value)}>
+          <select required value={offeringId} onChange={(e) => changerPrestation(e.target.value)}>
             <option value="" disabled>Choisissez une prestation</option>
             {profile.offerings?.map((o) => (
               <option key={o.id} value={o.id}>

@@ -12,6 +12,8 @@ vi.mock('../api/admin', () => ({
   validateCreator: vi.fn(),
   rejectCreator: vi.fn(),
 }))
+// Contenus signalés (#46) : couverts par SignalementsAdmin.test.jsx, ici sans signalement
+vi.mock('../api/reports', () => ({ listReportedContents: vi.fn(async () => []) }))
 
 const CLARA = { userId: 3, displayName: 'Clara Lecomte', city: 'Mons', country: 'Belgique', bio: 'Mariages.' }
 

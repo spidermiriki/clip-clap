@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useAuth } from 'react-oidc-context'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -195,6 +195,66 @@ describe('ProfilPublic (#17)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Clara Lecomte' })).toBeInTheDocument()
+  })
+
+  const AVEC_PHOTO = {
+    ...PROFIL,
+    albums: [{ id: 1, name: 'Mariages', photos: [{ id: 10, url: 'https://exemple.test/p.jpg', mediaType: 'PHOTO' }] }],
+  }
+
+  it('propose « Signaler » sur chaque média à un utilisateur connecté (#46)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue(AVEC_PHOTO)
+    vi.mocked(useAuth).mockReturnValue({ user: { access_token: 'jeton', profile: {} } })
+    renderProfil('/createurs/3')
+
+    expect(await screen.findByRole('button', { name: 'Signaler Mariages, photo 1' })).toBeInTheDocument()
+  })
+
+  it('masque « Signaler » pour un visiteur non connecté (#46)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue(AVEC_PHOTO)
+    renderProfil('/createurs/3')
+
+    await screen.findByAltText('Mariages, photo 1')
+    expect(screen.queryByRole('button', { name: /^Signaler/ })).not.toBeInTheDocument()
+  })
+
+  it('masque « Signaler » sur son propre profil créateur (#46)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue(AVEC_PHOTO)
+    vi.mocked(useAuth).mockReturnValue({
+      user: { access_token: 'jeton', profile: { 'urn:zitadel:iam:org:project:roles': { CREATOR: {} } } },
+    })
+    vi.mocked(getMyProfile).mockResolvedValue({ userId: 3 })
+    renderProfil('/createurs/3')
+
+    await screen.findByAltText('Mariages, photo 1')
+    await vi.waitFor(() => expect(getMyProfile).toHaveBeenCalled())
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: /^Signaler/ })).not.toBeInTheDocument())
+  })
+
+  const AVEC_AVIS = {
+    ...PROFIL,
+    reviews: {
+      averageRating: 2,
+      count: 1,
+      reviews: [{ id: 7, rating: 2, comment: 'Décevant', createdAt: '2027-03-12T10:00:00Z', updatedAt: null }],
+    },
+  }
+
+  it('propose « Signaler » sur chaque avis à un utilisateur connecté (#46, scénario 32)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue(AVEC_AVIS)
+    vi.mocked(useAuth).mockReturnValue({ user: { access_token: 'jeton', profile: {} } })
+    renderProfil('/createurs/3')
+
+    const avis = await screen.findByRole('list', { name: 'Avis des clients' })
+    expect(within(avis).getByRole('button', { name: "Signaler l'avis du 12 mars 2027" })).toBeInTheDocument()
+  })
+
+  it('masque « Signaler » sur les avis pour un visiteur non connecté (#46)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue(AVEC_AVIS)
+    renderProfil('/createurs/3')
+
+    const avis = await screen.findByRole('list', { name: 'Avis des clients' })
+    expect(within(avis).queryByRole('button', { name: /^Signaler/ })).not.toBeInTheDocument()
   })
 
   it('affiche une vidéo avec un lecteur (#94)', async () => {
