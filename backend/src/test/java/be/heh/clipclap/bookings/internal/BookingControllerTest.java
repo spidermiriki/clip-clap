@@ -208,6 +208,54 @@ class BookingControllerTest {
                 .expectStatus().isUnauthorized();
     }
 
+    // ── Réservation multiple en pack (#41) ───────────────────────────────────
+
+    @Test
+    @WithMockUser(username = CLIENT_SUB)
+    void creerPack_plusieursCreneauxValides_renvoie201AvecUnBookingParCreneau() {
+        insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slot1 = insertSlot(creatorId, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slot2 = insertSlot(creatorId, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+
+        client.post().uri("/api/bookings/pack")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(new BookingPackCommand(offeringId, java.util.List.of(slot1, slot2), java.util.Set.of()))
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(2)
+                .jsonPath("$[0].status").isEqualTo("EN_ATTENTE")
+                .jsonPath("$[1].status").isEqualTo("EN_ATTENTE")
+                .jsonPath("$[0].packId").exists()
+                .jsonPath("$[1].packId").exists();
+    }
+
+    @Test
+    @WithMockUser(username = CLIENT_SUB)
+    void creerPack_unSeulCreneau_renvoie400() {
+        insertUser("client@bookings-controller.test", CLIENT_SUB, "CLIENT");
+        long creatorId = insertCreator("creator@bookings-controller.test", CREATOR_SUB);
+        long offeringId = insertOffering(creatorId, 60, "100.00");
+        long slot1 = insertSlot(creatorId, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+
+        client.post().uri("/api/bookings/pack")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(new BookingPackCommand(offeringId, java.util.List.of(slot1), java.util.Set.of()))
+                .exchange()
+                .expectStatus().isBadRequest();
+    }
+
+    @Test
+    void creerPack_sansConnexion_renvoie401() {
+        client.post().uri("/api/bookings/pack")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(new BookingPackCommand(1L, java.util.List.of(1L, 2L), java.util.Set.of()))
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
     @Test
     @WithMockUser(username = CREATOR_SUB)
     void mine_renvoieLesComptesEtLesReservationsRecues() {

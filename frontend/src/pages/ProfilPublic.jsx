@@ -112,7 +112,10 @@ export default function ProfilPublic() {
       </header>
 
       {profile.offerings?.length > 0 && String(ownUserId) !== String(userId) && (
-        <Link to={`/createurs/${userId}/reserver`} className={styles.reserver}>Réserver</Link>
+        <div className={styles.actionsReservation}>
+          <Link to={`/createurs/${userId}/reserver`} className={styles.reserver}>Réserver</Link>
+          <Link to={`/createurs/${userId}/reserver-pack`} className={styles.reserverPack}>Réserver un pack</Link>
+        </div>
       )}
 
       <section aria-labelledby="titre-bio">

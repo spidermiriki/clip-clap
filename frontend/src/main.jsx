@@ -15,6 +15,7 @@ import MesReservations from './pages/MesReservations.jsx'
 import MonProfilCreateur from './pages/MonProfilCreateur.jsx'
 import ProfilPublic from './pages/ProfilPublic.jsx'
 import Reservation from './pages/Reservation.jsx'
+import ReservationPack from './pages/ReservationPack.jsx'
 import TableauDeBord from './pages/TableauDeBord.jsx'
 import { oidcConfig } from './auth/oidcConfig.js'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
@@ -33,6 +34,14 @@ createRoot(document.getElementById('root')).render(
               element={(
                 <ProtectedRoute>
                   <Reservation />
+                </ProtectedRoute>
+              )}
+            />
+            <Route
+              path="createurs/:userId/reserver-pack"
+              element={(
+                <ProtectedRoute>
+                  <ReservationPack />
                 </ProtectedRoute>
               )}
             />

@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -105,6 +106,62 @@ class BookingServiceImpl {
         events.publishEvent(new BookingStatusChanged(booking.id(), clientId, offering.creatorUserId(),
                 null, booking.status(), clientId, booking.createdAt()));
         return booking;
+    }
+
+    /**
+     * Réservation multiple en pack (#41) : plusieurs créneaux de la même prestation réunis en une
+     * seule demande (wireframe 06). Chaque créneau suit exactement les mêmes règles qu'une
+     * réservation simple (prestation validée, anti-collision, préavis, marge via {@link
+     * #creer}) — seul {@code booking_pack_id} les distingue, posé une fois pour toutes par {@code
+     * booking_packs} avant l'insertion. Une seule transaction : si un créneau échoue (déjà pris
+     * entre temps, par exemple), aucun des bookings du pack n'est créé (tout ou rien, #44 affine
+     * le cas concurrent). Total et promo dégressive restent à calculer (#43).
+     */
+    @Transactional
+    List<Booking> creerPack(long clientId, BookingPackCommand command) {
+        if (command == null || command.offeringId() == null || command.slotIds() == null) {
+            throw new IllegalArgumentException("La prestation et les créneaux sont obligatoires");
+        }
+        Set<Long> slotIds = new LinkedHashSet<>(command.slotIds());
+        if (slotIds.size() < 2) {
+            throw new IllegalArgumentException("Un pack doit regrouper au moins deux créneaux distincts");
+        }
+        var offering = offeringApi.findOffering(command.offeringId())
+                .orElseThrow(() -> new OfferingNotFoundException(command.offeringId()));
+        if (offering.creatorUserId() == clientId) {
+            throw new SelfBookingException();
+        }
+        Set<Long> optionIds = command.optionIds() == null ? Set.of() : command.optionIds();
+        var quote = offeringApi.quote(command.offeringId(), optionIds)
+                .orElseThrow(() -> new OfferingNotFoundException(command.offeringId()));
+
+        // Recontrôle synchrone de chaque créneau avant toute écriture (même raisonnement que #29) :
+        // le pack entier échoue dès le premier créneau indisponible, rien n'est encore en base.
+        for (Long slotId : slotIds) {
+            availabilityApi.findSlot(slotId).orElseThrow(() -> new SlotNotFoundException(slotId));
+            if (!availabilityApi.isBookable(slotId, command.offeringId())) {
+                throw new SlotNotBookableException(slotId);
+            }
+        }
+
+        long packId = bookings.createPack(clientId, offering.creatorUserId(), command.offeringId());
+        List<Booking> created = new ArrayList<>();
+        for (Long slotId : slotIds) {
+            Booking booking;
+            try {
+                // uq_bookings_slot_active (#30) : même fenêtre de concurrence que #29, entre le
+                // recontrôle ci-dessus et cet INSERT — la transaction entière est annulée.
+                booking = bookings.create(clientId, offering.creatorUserId(), command.offeringId(), slotId,
+                        quote.total(), packId);
+            } catch (DuplicateKeyException e) {
+                throw new SlotNotBookableException(slotId);
+            }
+            bookings.insertHistoryEntry(booking.id(), clientId, null, booking.status());
+            events.publishEvent(new BookingStatusChanged(booking.id(), clientId, offering.creatorUserId(),
+                    null, booking.status(), clientId, booking.createdAt()));
+            created.add(booking);
+        }
+        return created;
     }
 
     @Transactional
@@ -366,6 +423,7 @@ class BookingServiceImpl {
                 ? bookings.findCompletedAt(booking.id()).orElse(null)
                 : null;
         return new BookingView(booking.id(), booking.status(), booking.totalPrice(), booking.createdAt(),
-                offering, slot, client, creator, booking.refusalMessage(), booking.lateCancellation(), completedAt);
+                offering, slot, client, creator, booking.refusalMessage(), booking.lateCancellation(), completedAt,
+                booking.packId());
     }
 }

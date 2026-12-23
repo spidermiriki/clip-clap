@@ -67,8 +67,8 @@ class BookingServiceImplConcurrenceTest {
     @Test
     void changerStatut_statutDejaChangeEntreLaLectureEtLEcriture_rejetteSansEcrireLHistorique() {
         long bookingId = 1L;
-        Booking luEnAttente = new Booking(bookingId, 10L, 20L, 30L, 40L, null, "EN_ATTENTE", Instant.now(), null, false);
-        Booking reluApresLaCourse = new Booking(bookingId, 10L, 20L, 30L, 40L, null, "ANNULEE", Instant.now(), null, false);
+        Booking luEnAttente = new Booking(bookingId, 10L, 20L, 30L, 40L, null, "EN_ATTENTE", Instant.now(), null, false, null);
+        Booking reluApresLaCourse = new Booking(bookingId, 10L, 20L, 30L, 40L, null, "ANNULEE", Instant.now(), null, false, null);
 
         when(bookings.findById(bookingId))
                 .thenReturn(Optional.of(luEnAttente), Optional.of(reluApresLaCourse));

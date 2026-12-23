@@ -22,7 +22,8 @@ public record BookingView(
         CreatorSummary creator,
         String refusalMessage,
         boolean lateCancellation,
-        Instant completedAt
+        Instant completedAt,
+        Long packId
 ) {
     public record OfferingSummary(long id, String name) {}
 

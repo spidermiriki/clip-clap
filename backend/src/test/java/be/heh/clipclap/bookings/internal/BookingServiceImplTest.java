@@ -194,6 +194,82 @@ class BookingServiceImplTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    // ── Réservation multiple en pack (#41) ───────────────────────────────────
+
+    @Test
+    void creerPack_plusieursCreneauxValides_creeUnBookingParCreneauAvecLeMemePackId() {
+        long client = insertUser("client@bookings.test", "sub-client-pack1", "CLIENT");
+        long creator = insertCreator("creator@bookings.test", "sub-creator-pack1");
+        long offering = insertOffering(creator, 60, "100.00");
+        long option = insertOption(offering, "20.00");
+        long slot1 = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slot2 = insertSlot(creator, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+
+        List<Booking> pack = service.creerPack(client,
+                new BookingPackCommand(offering, List.of(slot1, slot2), Set.of(option)));
+
+        assertThat(pack).hasSize(2);
+        assertThat(pack).allSatisfy(booking -> {
+            assertThat(booking.status()).isEqualTo("EN_ATTENTE");
+            assertThat(booking.clientId()).isEqualTo(client);
+            assertThat(booking.totalPrice()).isEqualByComparingTo(new BigDecimal("120.00"));
+            assertThat(booking.packId()).isNotNull().isEqualTo(pack.get(0).packId());
+        });
+        assertThat(pack).extracting(Booking::slotId).containsExactlyInAnyOrder(slot1, slot2);
+    }
+
+    @Test
+    void creerPack_unSeulCreneau_leveIllegalArgumentException() {
+        long client = insertUser("client@bookings.test", "sub-client-pack2", "CLIENT");
+        long creator = insertCreator("creator@bookings.test", "sub-creator-pack2");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+
+        assertThatThrownBy(() -> service.creerPack(client, new BookingPackCommand(offering, List.of(slot), Set.of())))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void creerPack_unCreneauDejaPris_nAucunBookingDuPackNEstCreeToutOuRien() {
+        long client = insertUser("client@bookings.test", "sub-client-pack3", "CLIENT");
+        long autreClient = insertUser("autre@bookings.test", "sub-autre-pack3", "CLIENT");
+        long creator = insertCreator("creator@bookings.test", "sub-creator-pack3");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slotLibre = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slotDejaPris = insertSlot(creator, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+        service.creer(autreClient, new BookingCommand(offering, slotDejaPris, Set.of()));
+
+        assertThatThrownBy(() -> service.creerPack(client,
+                new BookingPackCommand(offering, List.of(slotLibre, slotDejaPris), Set.of())))
+                .isInstanceOf(SlotNotBookableException.class);
+
+        assertThat(service.listerPourClient(client)).isEmpty();
+    }
+
+    @Test
+    void creerPack_createurReserveSaProprePrestation_leveSelfBookingException() {
+        long creator = insertCreator("creator@bookings.test", "sub-creator-pack4");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot1 = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slot2 = insertSlot(creator, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+
+        assertThatThrownBy(() -> service.creerPack(creator,
+                new BookingPackCommand(offering, List.of(slot1, slot2), Set.of())))
+                .isInstanceOf(SelfBookingException.class);
+    }
+
+    @Test
+    void creerPack_prestationInconnue_leveOfferingNotFoundException() {
+        long client = insertUser("client@bookings.test", "sub-client-pack5", "CLIENT");
+        long creator = insertCreator("creator@bookings.test", "sub-creator-pack5");
+        long slot1 = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slot2 = insertSlot(creator, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+
+        assertThatThrownBy(() -> service.creerPack(client,
+                new BookingPackCommand(999_999L, List.of(slot1, slot2), Set.of())))
+                .isInstanceOf(OfferingNotFoundException.class);
+    }
+
     @Test
     void changerStatut_transitionValide_enregistreLesQuatreValeurs() {
         long client = insertUser("client@bookings.test", "sub-client-7", "CLIENT");

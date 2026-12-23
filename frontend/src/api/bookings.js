@@ -24,3 +24,13 @@ export async function createBooking(booking, token) {
   })
   return handleResponse(res, "Impossible d'envoyer la demande de réservation.")
 }
+
+/** pack : { offeringId, slotIds: [id, ...], optionIds: [id, ...] } — réservation multiple (#41). */
+export async function createBookingPack(pack, token) {
+  const res = await fetch(apiUrl('/api/bookings/pack'), {
+    method: 'POST',
+    headers: headers(token, true),
+    body: JSON.stringify(pack),
+  })
+  return handleResponse(res, "Impossible d'envoyer le pack de réservations.")
+}

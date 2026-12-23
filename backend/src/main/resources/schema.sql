@@ -176,3 +176,17 @@ CREATE TABLE IF NOT EXISTS booking_status_history (
 ALTER TABLE booking_status_history ALTER COLUMN actor_id DROP NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_booking_status_history_booking ON booking_status_history (booking_id);
+
+-- Réservation multiple en pack (#41) : regroupe plusieurs lignes bookings (une par créneau, même
+-- machine à états et mêmes règles qu'une réservation simple) créées en une seule demande. Ne porte
+-- que ce qui est commun au pack ; le détail (statut, créneau...) reste sur chaque booking.
+CREATE TABLE IF NOT EXISTS booking_packs (
+    id          BIGSERIAL   PRIMARY KEY,
+    client_id   BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    creator_id  BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    offering_id BIGINT REFERENCES offerings (id) ON DELETE SET NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS booking_pack_id BIGINT REFERENCES booking_packs (id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_bookings_pack ON bookings (booking_pack_id);
