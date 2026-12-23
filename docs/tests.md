@@ -65,9 +65,9 @@ Ils couvrent les scénarios fonctionnels principaux décrits dans [fonctionnalit
 | 33 | Un admin supprime un contenu signalé | Contenu retiré de la plateforme |
 | 34 | Un admin lève un signalement | Signalement retiré, contenu maintenu |
 | 35 | Un admin crée un nouveau type de prestation | Catégorie disponible dans les filtres et les formulaires |
-| 36 | Un créateur atteint 10 avis avec une note moyenne ≥ 4,5 | Badge « Top créateur » affiché sur son profil |
-| 37 | Un créateur répond à toutes ses demandes en moins de 24 h | Badge « Réponse rapide » affiché sur son profil |
-| 38 | Un créateur a moins de 3 prestations terminées | Badge « Nouveau » affiché |
+| 36 | Un créateur atteint 10 avis avec une note moyenne ≥ 4,5 (#51) | Badge « Top créateur » affiché sur son profil |
+| 37 | Un créateur répond à ses demandes en moins de 24 h en moyenne (#51) | Badge « Réponse rapide » affiché sur son profil |
+| 38 | Un créateur a moins de 3 prestations terminées (#51) | Badge « Nouveau » affiché |
 | 39 | Un admin suspend un compte utilisateur | Utilisateur ne peut plus se connecter, profil retiré de la galerie |
 | 40 | On tente de supprimer une prestation liée à une réservation confirmée | Action bloquée, message d'erreur |
 

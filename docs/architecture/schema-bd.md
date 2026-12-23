@@ -369,6 +369,8 @@ Les avis et notes des clients (#45), affichés sur le profil public du créateur
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` ; doit tomber dans les 30 jours après `completed_at` |
 | `updated_at` | `TIMESTAMPTZ` | `NULL` tant que l'avis n'a pas été modifié ; un avis reste modifiable et supprimable par son auteur après les 30 jours |
 
+> **Badges (#51)** : aucune table. Ils sont recalculés à chaque lecture du profil public à partir de `reviewable_bookings` (« Nouveau » : moins de 3 prestations terminées, un pack comptant une prestation par créneau) et de `reviews` (« Top créateur » : au moins 10 avis et une moyenne exacte, non arrondie, d'au moins 4,5).
+
 ### `reports` — module `moderation`
 
 Les signalements de contenus (#46) : un utilisateur connecté signale un média ou un avis, et le back-office regroupe les signalements par contenu (`GET /api/admin/reports`). Le module `moderation` ne lit ni `media` ni `reviews` : il vérifie que le contenu existe, et en obtient l'aperçu, par l'API publique du module qui le possède.
