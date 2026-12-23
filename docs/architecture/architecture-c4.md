@@ -200,9 +200,8 @@ Zoom sur la boîte **Backend** (`App: Spring Boot`), comme le niveau 3 « Publis
 | bookings | notifications | `publishEvent` : `BookingRequested`, `BookingConfirmed`, `BookingRefused`, `BookingExpired` |
 | catalog | creators | Lit les profils actifs et les albums |
 | catalog | offerings | Lit les prestations et catégories |
-| catalog | reputation | Lit les avis et la note moyenne |
-| catalog | bookings | Lit le nombre de prestations terminées (statistiques d'accueil) |
-| reputation | bookings | Vérifie que la prestation est terminée ; récupère délais de réponse et prestations terminées |
+| catalog | reputation | Lit les avis et la note moyenne ; chiffres de l'accueil (prestations terminées, note moyenne, délai de réponse) |
+| reputation | bookings | Écoute `BookingStatusChanged` : prestations terminées (avis), demandes et réponses des créateurs (délai de réponse) |
 | moderation | reputation | Supprime un avis signalé |
 | moderation | creators | Supprime un média signalé |
 | admin | users / creators / offerings / bookings / moderation | Valide, suspend, gère les catégories, consulte les statistiques |

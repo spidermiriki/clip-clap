@@ -366,7 +366,7 @@ Les réservations terminées qui ouvrent droit à un avis (#45). Le module `repu
 
 ### `booking_responses` — module `reputation`
 
-Le délai de réponse des créateurs (#163), pour le chiffre « délai moyen de réponse » de l'accueil. Comme `reviewable_bookings`, la table est remplie par `reputation` en écoutant `BookingStatusChanged`, après le commit : `requested_at` à la création de la demande (`EN_ATTENTE`), `responded_at` à sa confirmation ou à son refus par le créateur. Une expiration ou une annulation par le client n'est pas une réponse. Une réservation créée avant l'ajout de cette table n'y figure pas. Supprimer la réservation supprime sa ligne.
+Le délai de réponse des créateurs (#163), pour le chiffre « délai moyen de réponse » de l'accueil. Comme `reviewable_bookings`, la table est remplie par `reputation` en écoutant `BookingStatusChanged`, après le commit : `requested_at` à la création de la demande (`EN_ATTENTE`), `responded_at` à sa confirmation ou à son refus par le créateur. Une expiration ou une annulation par le client n'est pas une réponse. Chaque réservation compte pour une demande : un pack de 4 créneaux compte donc pour 4 réponses dans le délai moyen. Les créateurs suspendus en sont exclus, comme de la note moyenne. Une réservation créée avant l'ajout de cette table n'y figure pas. Supprimer la réservation supprime sa ligne.
 
 | Colonne | Type | Contraintes |
 |---------|------|-------------|
