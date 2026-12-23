@@ -1,6 +1,7 @@
 package be.heh.clipclap.moderation.internal;
 
 import be.heh.clipclap.moderation.ModerationApi;
+import be.heh.clipclap.moderation.NoOpenReportException;
 import be.heh.clipclap.moderation.ReportedContent;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -10,7 +11,8 @@ import java.util.List;
 
 /**
  * Signalements (#46) : tout utilisateur connecté peut signaler un média ou un avis, une seule fois
- * par contenu. Le traitement par l'administrateur (suppression, levée) est prévu en v1.0.
+ * par contenu. L'administrateur les traite par contenu (#48) : suppression du contenu ou levée, et
+ * dans les deux cas clôture de tous ses signalements ouverts.
  */
 @Service
 class ReportService implements ModerationApi {
@@ -47,6 +49,31 @@ class ReportService implements ModerationApi {
         } catch (DuplicateKeyException e) {
             // Deux envois simultanés : la clé unique ne garde que le premier.
             throw new AlreadyReportedException();
+        }
+    }
+
+    @Override
+    @Transactional
+    public void deleteReportedContent(String targetType, long targetId, long adminId) {
+        exigerSignalementOuvert(targetType, targetId);
+        // Le contenu d'abord : si son module échoue (stockage des médias indisponible), rien n'est clôturé
+        targets.delete(targetType, targetId);
+        reports.resolveOpen(targetType, targetId, "CONTENT_DELETED", adminId);
+    }
+
+    @Override
+    @Transactional
+    public void dismissReports(String targetType, long targetId, long adminId) {
+        exigerSignalementOuvert(targetType, targetId);
+        reports.resolveOpen(targetType, targetId, "DISMISSED", adminId);
+    }
+
+    private void exigerSignalementOuvert(String targetType, long targetId) {
+        if (!ReportTargets.isKnownType(targetType)) {
+            throw new IllegalArgumentException("Le type de contenu doit valoir MEDIA ou REVIEW");
+        }
+        if (!reports.hasOpen(targetType, targetId)) {
+            throw new NoOpenReportException(targetType, targetId);
         }
     }
 

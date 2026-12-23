@@ -31,6 +31,11 @@ class ReviewExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Délai dépassé", ex.getMessage());
     }
 
+    @ExceptionHandler(ReviewRemovedByModerationException.class)
+    ResponseEntity<ProblemDetail> handleRemovedByModeration(ReviewRemovedByModerationException ex) {
+        return problem(HttpStatus.CONFLICT, "Avis supprimé par la modération", ex.getMessage());
+    }
+
     @ExceptionHandler(UserNotFoundException.class)
     ResponseEntity<ProblemDetail> handleUserNotFound(UserNotFoundException ex) {
         return problem(HttpStatus.NOT_FOUND, "Utilisateur inconnu", ex.getMessage());

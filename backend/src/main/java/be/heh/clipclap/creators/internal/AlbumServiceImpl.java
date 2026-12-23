@@ -4,6 +4,7 @@ import be.heh.clipclap.creators.Album;
 import be.heh.clipclap.creators.Album.Photo;
 import be.heh.clipclap.creators.AlbumService;
 import be.heh.clipclap.creators.CreatorProfileNotFoundException;
+import be.heh.clipclap.creators.MediaStorageUnavailableException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -36,6 +37,20 @@ class AlbumServiceImpl implements AlbumService {
     @Override
     public Optional<Photo> findMedia(long mediaId) {
         return albums.findPhoto(mediaId);
+    }
+
+    @Override
+    public void deleteMediaByModeration(long mediaId) {
+        var owned = albums.findOwnedMedia(mediaId);
+        if (owned.isEmpty()) {
+            return;
+        }
+        try {
+            removeFromStorage(owned.get().creatorId(), owned.get().albumId(), owned.get().media());
+        } catch (StorageUnavailableException e) {
+            throw new MediaStorageUnavailableException(e.getMessage(), e);
+        }
+        albums.deleteMedia(mediaId);
     }
 
     List<Album> listMine(long userId) {

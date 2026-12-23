@@ -53,6 +53,7 @@ class ReviewRepository {
                 FROM reviewable_bookings rb
                 WHERE rb.client_id = :clientId
                   AND rb.completed_at >= :completedAfter
+                  AND rb.moderated_at IS NULL
                   AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = rb.booking_id)
                 ORDER BY rb.completed_at DESC
                 """)
@@ -100,6 +101,27 @@ class ReviewRepository {
                 .param("id", reviewId)
                 .param("clientId", clientId)
                 .update() == 1;
+    }
+
+    boolean isModerated(long bookingId) {
+        return jdbc.sql("SELECT moderated_at IS NOT NULL FROM reviewable_bookings WHERE booking_id = :bookingId")
+                .param("bookingId", bookingId)
+                .query(Boolean.class)
+                .optional()
+                .orElse(false);
+    }
+
+    /** Supprime l'avis et marque sa réservation comme modérée (#48) ; faux si l'avis n'existe pas. */
+    boolean deleteByModeration(long reviewId, Instant moderatedAt) {
+        Optional<Long> bookingId = jdbc.sql("DELETE FROM reviews WHERE id = :id RETURNING booking_id")
+                .param("id", reviewId)
+                .query(Long.class)
+                .optional();
+        bookingId.ifPresent(id -> jdbc.sql("UPDATE reviewable_bookings SET moderated_at = :at WHERE booking_id = :id")
+                .param("at", toUtc(moderatedAt))
+                .param("id", id)
+                .update());
+        return bookingId.isPresent();
     }
 
     /** Faux si l'avis n'existe pas ou a été écrit par un autre client. */

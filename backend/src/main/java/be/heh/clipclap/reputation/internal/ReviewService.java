@@ -54,6 +54,9 @@ class ReviewService implements ReputationApi {
         if (reviews.existsForBooking(bookingId)) {
             throw new ReviewAlreadyExistsException(bookingId);
         }
+        if (reviews.isModerated(bookingId)) {
+            throw new ReviewRemovedByModerationException(bookingId);
+        }
         if (clock.instant().isAfter(completedAt.plus(DELAI_AVIS))) {
             throw new ReviewPeriodExpiredException(bookingId);
         }
@@ -107,6 +110,12 @@ class ReviewService implements ReputationApi {
     public Optional<PublicReview> findReview(long reviewId) {
         return reviews.findById(reviewId).map(review -> new PublicReview(review.id(), review.rating(),
                 review.comment(), review.createdAt(), review.updatedAt()));
+    }
+
+    @Override
+    @Transactional
+    public void deleteReviewByModeration(long reviewId) {
+        reviews.deleteByModeration(reviewId, clock.instant());
     }
 
     private static int validerNote(Integer rating) {
