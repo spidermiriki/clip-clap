@@ -6,7 +6,8 @@ import { getAvailableSlots } from '../api/availability'
 import { createBookingPack } from '../api/bookings'
 import ReservationPack from './ReservationPack'
 
-vi.mock('react-oidc-context', () => ({ useAuth: () => ({ user: { access_token: 'jeton' } }) }))
+const auth = vi.hoisted(() => ({ token: 'jeton' }))
+vi.mock('react-oidc-context', () => ({ useAuth: () => ({ user: { access_token: auth.token } }) }))
 vi.mock('../api/catalog', () => ({ getCreatorProfile: vi.fn() }))
 vi.mock('../api/availability', () => ({ getAvailableSlots: vi.fn() }))
 vi.mock('../api/bookings', () => ({ createBookingPack: vi.fn() }))
@@ -28,19 +29,24 @@ const PROFIL = {
 const CRENEAU_1 = { id: 7, start: '2027-04-02T09:00:00+02:00', end: '2027-04-02T10:00:00+02:00' }
 const CRENEAU_2 = { id: 8, start: '2027-04-02T11:00:00+02:00', end: '2027-04-02T12:00:00+02:00' }
 
-function renderPage(url = '/createurs/3/reserver-pack') {
-  return render(
+function page(url = '/createurs/3/reserver-pack') {
+  return (
     <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/createurs/:userId" element={<p>Profil</p>} />
         <Route path="/createurs/:userId/reserver-pack" element={<ReservationPack />} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   )
+}
+
+function renderPage() {
+  return render(page())
 }
 
 describe('ReservationPack (#41, scénarios 25 et 26)', () => {
   beforeEach(() => {
+    auth.token = 'jeton'
     vi.mocked(getCreatorProfile).mockReset().mockResolvedValue(PROFIL)
     vi.mocked(getAvailableSlots).mockReset().mockResolvedValue([CRENEAU_1, CRENEAU_2])
     vi.mocked(createBookingPack).mockReset()
@@ -117,5 +123,35 @@ describe('ReservationPack (#41, scénarios 25 et 26)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer le pack' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent("Ce créneau n'est plus réservable.")
+  })
+
+  it('vide les créneaux et les options choisis quand la prestation change (#138)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue({
+      ...PROFIL,
+      offerings: [...PROFIL.offerings, { id: 6, name: 'Portrait', durationMinutes: 60, basePrice: 80, options: [] }],
+    })
+    await choisirPrestationEtDate()
+    fireEvent.click(screen.getByRole('button', { name: /09:00/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Drone/ }))
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '6' } })
+    expect(screen.getByText("Aucun créneau choisi pour l'instant.")).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '5' } })
+    expect(screen.getByRole('checkbox', { name: /Drone/ })).not.toBeChecked()
+  })
+
+  it('garde les créneaux choisis quand la date change ou que le jeton est renouvelé (#138)', async () => {
+    const { rerender } = renderPage()
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: '5' } })
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-04-02' } })
+    fireEvent.click(await screen.findByRole('button', { name: /09:00/ }))
+
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-04-03' } })
+    auth.token = 'jeton-renouvele'
+    rerender(page())
+    await vi.waitFor(() => expect(getAvailableSlots).toHaveBeenCalledWith('3', '2027-04-03', '5', 'jeton-renouvele'))
+
+    expect(screen.getAllByRole('button', { name: 'Retirer' })).toHaveLength(1)
   })
 })
