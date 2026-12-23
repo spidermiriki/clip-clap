@@ -23,12 +23,14 @@ export default function ProfilPublic() {
   // Noms des catégories de prestation (#123) : facultatifs, le profil s'affiche sans eux
   const [categories, setCategories] = useState([])
   // Identifiant du créateur connecté, pour masquer « Réserver » sur son propre profil (#29). Rangé
-  // avec le jeton qui l'a obtenu : sans rôle créateur ou avec un autre jeton, il vaut null au rendu,
-  // sans remise à zéro dans l'effet (#138)
+  // avec le compte (sub) qui l'a obtenu : sans rôle créateur ou avec un autre compte, il vaut null au
+  // rendu, sans remise à zéro dans l'effet (#138). Le sub ne change pas quand le jeton est renouvelé :
+  // « Réserver » ne réapparaît pas pendant le rechargement (revue de #168)
   const token = auth.user?.access_token ?? null
+  const compte = auth.user?.profile?.sub ?? null
   const estCreateur = roleFromProfile(auth.user?.profile) === 'CREATOR'
   const [ownUserIdPour, setOwnUserIdPour] = useState(null)
-  const ownUserId = estCreateur && ownUserIdPour?.token === token ? ownUserIdPour.userId : null
+  const ownUserId = estCreateur && ownUserIdPour?.compte === compte ? ownUserIdPour.userId : null
 
   if (request.userId !== userId) {
     // Navigation d'un profil à un autre : on repart de zéro pendant le rendu, sans effet en cascade
@@ -47,15 +49,15 @@ export default function ProfilPublic() {
     let ignore = false
     getMyProfile(token)
       .then((result) => {
-        if (!ignore) setOwnUserIdPour({ token, userId: result?.userId ?? null })
+        if (!ignore) setOwnUserIdPour({ compte, userId: result?.userId ?? null })
       })
       .catch(() => {
-        if (!ignore) setOwnUserIdPour({ token, userId: null })
+        if (!ignore) setOwnUserIdPour({ compte, userId: null })
       })
     return () => {
       ignore = true
     }
-  }, [estCreateur, token])
+  }, [estCreateur, token, compte])
 
   useEffect(() => {
     let ignore = false

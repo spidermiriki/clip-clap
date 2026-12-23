@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useAuth } from 'react-oidc-context'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -267,6 +267,35 @@ describe('ProfilPublic (#17)', () => {
     const lecteur = await screen.findByLabelText('Clips musicaux, vidéo 1')
     expect(lecteur.tagName).toBe('VIDEO')
     expect(lecteur).toHaveAttribute('controls')
+  })
+
+  it("garde « Réserver » masqué sur son propre profil quand le jeton est renouvelé (revue de #168)", async () => {
+    const roles = { 'urn:zitadel:iam:org:project:roles': { CREATOR: {} } }
+    vi.mocked(getCreatorProfile).mockResolvedValue(PROFIL)
+    vi.mocked(useAuth).mockReturnValue({ user: { access_token: 'jeton', profile: { sub: 'sub-clara', ...roles } } })
+    let repondre
+    vi.mocked(getMyProfile)
+      .mockResolvedValueOnce({ userId: 3 })
+      .mockReturnValueOnce(new Promise((resolve) => { repondre = resolve }))
+    const { rerender } = renderProfil('/createurs/3')
+    await screen.findByRole('heading', { name: 'Clara Lecomte' })
+    await vi.waitFor(() => expect(getMyProfile).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Réserver' })).not.toBeInTheDocument())
+
+    // Même compte, nouveau jeton : le rechargement de getMyProfile est encore en cours
+    vi.mocked(useAuth).mockReturnValue({ user: { access_token: 'jeton-renouvele', profile: { sub: 'sub-clara', ...roles } } })
+    rerender(
+      <MemoryRouter initialEntries={['/createurs/3']}>
+        <Routes>
+          <Route path="/createurs/:userId" element={<ProfilPublic />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await vi.waitFor(() => expect(getMyProfile).toHaveBeenCalledWith('jeton-renouvele'))
+
+    expect(screen.queryByRole('link', { name: 'Réserver' })).not.toBeInTheDocument()
+    await act(async () => repondre({ userId: 3 }))
+    expect(screen.queryByRole('link', { name: 'Réserver' })).not.toBeInTheDocument()
   })
 
   it("réaffiche « Réserver » sur ce profil après la déconnexion du créateur (#138)", async () => {
