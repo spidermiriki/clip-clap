@@ -125,4 +125,18 @@ describe('BackOffice (#33)', () => {
     expect(screen.queryByText('Ancienne réponse')).not.toBeInTheDocument()
     expect(screen.getByText('Nouvelle Créatrice')).toBeInTheDocument()
   })
+
+  it("affiche l'erreur d'une décision même si le jeton est renouvelé pendant l'envoi (#138)", async () => {
+    let refuser
+    vi.mocked(validateCreator).mockReturnValue(new Promise((_, reject) => { refuser = reject }))
+    const { rerender } = renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider Clara Lecomte' }))
+
+    auth.token = 'jeton-renouvele'
+    rerender(page())
+    await vi.waitFor(() => expect(listPendingCreators).toHaveBeenCalledWith('jeton-renouvele'))
+    await act(async () => refuser({ status: 409, message: 'Ce compte a déjà été traité.' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ce compte a déjà été traité.')
+  })
 })

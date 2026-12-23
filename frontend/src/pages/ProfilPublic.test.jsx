@@ -268,4 +268,26 @@ describe('ProfilPublic (#17)', () => {
     expect(lecteur.tagName).toBe('VIDEO')
     expect(lecteur).toHaveAttribute('controls')
   })
+
+  it("réaffiche « Réserver » sur ce profil après la déconnexion du créateur (#138)", async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue(PROFIL)
+    vi.mocked(useAuth).mockReturnValue({
+      user: { access_token: 'jeton', profile: { 'urn:zitadel:iam:org:project:roles': { CREATOR: {} } } },
+    })
+    vi.mocked(getMyProfile).mockResolvedValue({ userId: 3 })
+    const { rerender } = renderProfil('/createurs/3')
+    await screen.findByRole('heading', { name: 'Clara Lecomte' })
+    await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Réserver' })).not.toBeInTheDocument())
+
+    vi.mocked(useAuth).mockReturnValue({ user: null })
+    rerender(
+      <MemoryRouter initialEntries={['/createurs/3']}>
+        <Routes>
+          <Route path="/createurs/:userId" element={<ProfilPublic />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('link', { name: 'Réserver' })).toBeInTheDocument()
+  })
 })
