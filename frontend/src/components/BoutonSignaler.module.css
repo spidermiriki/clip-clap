@@ -1,0 +1,34 @@
+.bouton {
+  font-size: 0.8rem;
+  padding: 0.15rem 0.5rem;
+}
+
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.formulaire label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.etat {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+}
+
+.erreur {
+  color: #dc2626;
+  margin: 0;
+}

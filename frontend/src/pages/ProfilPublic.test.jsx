@@ -168,6 +168,40 @@ describe('ProfilPublic (#17)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Clara Lecomte' })).toBeInTheDocument()
   })
 
+  const AVEC_PHOTO = {
+    ...PROFIL,
+    albums: [{ id: 1, name: 'Mariages', photos: [{ id: 10, url: 'https://exemple.test/p.jpg', mediaType: 'PHOTO' }] }],
+  }
+
+  it('propose « Signaler » sur chaque média à un utilisateur connecté (#46)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue(AVEC_PHOTO)
+    vi.mocked(useAuth).mockReturnValue({ user: { access_token: 'jeton', profile: {} } })
+    renderProfil('/createurs/3')
+
+    expect(await screen.findByRole('button', { name: 'Signaler Mariages, photo 1' })).toBeInTheDocument()
+  })
+
+  it('masque « Signaler » pour un visiteur non connecté (#46)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue(AVEC_PHOTO)
+    renderProfil('/createurs/3')
+
+    await screen.findByAltText('Mariages, photo 1')
+    expect(screen.queryByRole('button', { name: /^Signaler/ })).not.toBeInTheDocument()
+  })
+
+  it('masque « Signaler » sur son propre profil créateur (#46)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue(AVEC_PHOTO)
+    vi.mocked(useAuth).mockReturnValue({
+      user: { access_token: 'jeton', profile: { 'urn:zitadel:iam:org:project:roles': { CREATOR: {} } } },
+    })
+    vi.mocked(getMyProfile).mockResolvedValue({ userId: 3 })
+    renderProfil('/createurs/3')
+
+    await screen.findByAltText('Mariages, photo 1')
+    await vi.waitFor(() => expect(getMyProfile).toHaveBeenCalled())
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: /^Signaler/ })).not.toBeInTheDocument())
+  })
+
   it('affiche une vidéo avec un lecteur (#94)', async () => {
     vi.mocked(getCreatorProfile).mockResolvedValue({
       ...PROFIL,

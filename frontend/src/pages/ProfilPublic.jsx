@@ -4,6 +4,7 @@ import { useAuth } from 'react-oidc-context'
 import { getCategories, getCreatorProfile } from '../api/catalog'
 import { getMyProfile } from '../api/creators'
 import { roleFromProfile } from '../auth/role'
+import BoutonSignaler from '../components/BoutonSignaler'
 import { formatDuree, formatPrix } from '../format'
 import styles from './ProfilPublic.module.css'
 
@@ -92,6 +93,8 @@ export default function ProfilPublic() {
   }
 
   const lieu = [profile.city, profile.country].filter(Boolean).join(', ')
+  // « Signaler » (#46) : réservé aux utilisateurs connectés, masqué sur son propre profil
+  const peutSignaler = Boolean(auth.user) && String(ownUserId) !== String(userId)
 
   return (
     <main className={styles.container}>
@@ -168,6 +171,14 @@ export default function ProfilPublic() {
                         <video src={photo.url} controls preload="metadata" aria-label={`${album.name}, vidéo ${index + 1}`} />
                       ) : (
                         <img src={photo.url} alt={`${album.name}, photo ${index + 1}`} loading="lazy" />
+                      )}
+                      {peutSignaler && (
+                        <BoutonSignaler
+                          targetType="MEDIA"
+                          targetId={photo.id}
+                          libelle={`${album.name}, ${photo.mediaType === 'VIDEO' ? 'vidéo' : 'photo'} ${index + 1}`}
+                          token={auth.user?.access_token}
+                        />
                       )}
                     </li>
                   ))}
