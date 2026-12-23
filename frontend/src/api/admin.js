@@ -15,6 +15,15 @@ async function handleResponse(res, fallback) {
   return res.json()
 }
 
+/**
+ * Statistiques de la plateforme (#52) : { usersByRole, suspendedUsers, bookingsByStatus, creatorsByValidation }.
+ * Chaque section contient toutes ses clés, à 0 si besoin.
+ */
+export async function getAdminStats(token) {
+  const res = await fetch(apiUrl('/api/admin/stats'), { headers: headers(token) })
+  return handleResponse(res, 'Impossible de charger les statistiques.')
+}
+
 export async function listPendingCreators(token) {
   const res = await fetch(apiUrl('/api/admin/creators?status=PENDING'), { headers: headers(token) })
   return handleResponse(res, 'Impossible de charger les comptes en attente.')

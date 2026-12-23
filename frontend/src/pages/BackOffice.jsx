@@ -3,6 +3,7 @@ import { useAuth } from 'react-oidc-context'
 import { Link } from 'react-router-dom'
 import { listPendingCreators, rejectCreator, validateCreator } from '../api/admin'
 import SignalementsAdmin from '../components/SignalementsAdmin'
+import StatistiquesAdmin from '../components/StatistiquesAdmin'
 import styles from './BackOffice.module.css'
 
 // Back-office administrateur (wireframe 11) : validation des comptes créateurs (#33), contenus signalés (#46)
@@ -134,6 +135,8 @@ export default function BackOffice() {
           ))}
         </ul>
       )}
+
+      <StatistiquesAdmin token={token} />
 
       <SignalementsAdmin token={token} />
 
