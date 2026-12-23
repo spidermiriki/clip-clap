@@ -27,7 +27,9 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
@@ -111,18 +113,23 @@ class BookingServiceImpl {
     /**
      * Réservation multiple en pack (#41) : plusieurs créneaux de la même prestation réunis en une
      * seule demande (wireframe 06). Chaque créneau suit exactement les mêmes règles qu'une
-     * réservation simple (prestation validée, anti-collision, préavis, marge via {@link
-     * #creer}) — seul {@code booking_pack_id} les distingue, posé une fois pour toutes par {@code
-     * booking_packs} avant l'insertion. Une seule transaction : si un créneau échoue (déjà pris
-     * entre temps, par exemple), aucun des bookings du pack n'est créé (tout ou rien, #44 affine
-     * le cas concurrent). Total et promo dégressive restent à calculer (#43).
+     * réservation simple (prestation validée, anti-collision, préavis, marge), y compris vis-à-vis
+     * des autres créneaux du pack — seul {@code booking_pack_id} les distingue, posé une fois pour
+     * toutes par {@code booking_packs} avant l'insertion. Une seule transaction : si un créneau
+     * échoue (déjà pris entre temps, par exemple), aucun des bookings du pack n'est créé (tout ou
+     * rien, #44 affine le cas concurrent). Total et promo dégressive restent à calculer (#43).
      */
     @Transactional
     List<Booking> creerPack(long clientId, BookingPackCommand command) {
         if (command == null || command.offeringId() == null || command.slotIds() == null) {
             throw new IllegalArgumentException("La prestation et les créneaux sont obligatoires");
         }
-        Set<Long> slotIds = new LinkedHashSet<>(command.slotIds());
+        if (command.slotIds().stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("Un créneau du pack n'a pas d'identifiant");
+        }
+        // Triés : deux packs simultanés sur les mêmes créneaux les insèrent dans le même ordre. Le
+        // second attend le premier puis reçoit un 409, au lieu d'un interblocage en base (deadlock).
+        Set<Long> slotIds = new TreeSet<>(command.slotIds());
         if (slotIds.size() < 2) {
             throw new IllegalArgumentException("Un pack doit regrouper au moins deux créneaux distincts");
         }
@@ -147,6 +154,11 @@ class BookingServiceImpl {
         long packId = bookings.createPack(clientId, offering.creatorUserId(), command.offeringId());
         List<Booking> created = new ArrayList<>();
         for (Long slotId : slotIds) {
+            // Second contrôle, une fois les créneaux précédents du pack insérés : la même transaction
+            // les voit déjà comme réservés, la marge s'applique donc aussi entre créneaux du pack.
+            if (!availabilityApi.isBookable(slotId, command.offeringId())) {
+                throw new SlotNotBookableException(slotId);
+            }
             Booking booking;
             try {
                 // uq_bookings_slot_active (#30) : même fenêtre de concurrence que #29, entre le

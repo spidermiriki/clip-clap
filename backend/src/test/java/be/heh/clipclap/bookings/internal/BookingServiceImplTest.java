@@ -247,6 +247,48 @@ class BookingServiceImplTest {
     }
 
     @Test
+    void creerPack_creneauxDuPackPlusProchesQueLaMarge_leveSlotNotBookableException() {
+        long client = insertUser("client@bookings.test", "sub-client-pack6", "CLIENT");
+        long creator = insertCreator("creator@bookings.test", "sub-creator-pack6");
+        setSettings(creator, 0, 30);
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot1 = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slot2 = insertSlot(creator, "2030-01-01T10:00+00:00", "2030-01-01T11:00+00:00");
+
+        assertThatThrownBy(() -> service.creerPack(client,
+                new BookingPackCommand(offering, List.of(slot1, slot2), Set.of())))
+                .isInstanceOf(SlotNotBookableException.class);
+    }
+
+    @Test
+    void creerPack_creneauxDuPackSeparesParLaMargeExacte_creeLePack() {
+        long client = insertUser("client@bookings.test", "sub-client-pack7", "CLIENT");
+        long creator = insertCreator("creator@bookings.test", "sub-creator-pack7");
+        setSettings(creator, 0, 30);
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot1 = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slot2 = insertSlot(creator, "2030-01-01T10:30+00:00", "2030-01-01T11:30+00:00");
+
+        assertThat(service.creerPack(client, new BookingPackCommand(offering, List.of(slot1, slot2), Set.of())))
+                .hasSize(2);
+    }
+
+    @Test
+    void creerPack_creneauxDansLeDesordre_lesInsereParIdentifiantCroissant() {
+        long client = insertUser("client@bookings.test", "sub-client-pack8", "CLIENT");
+        long creator = insertCreator("creator@bookings.test", "sub-creator-pack8");
+        long offering = insertOffering(creator, 60, "100.00");
+        long slot1 = insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00");
+        long slot2 = insertSlot(creator, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00");
+
+        List<Booking> pack = service.creerPack(client,
+                new BookingPackCommand(offering, List.of(slot2, slot1), Set.of()));
+
+        // Même ordre pour tous les clients : c'est ce qui évite l'interblocage entre deux packs
+        assertThat(pack).extracting(Booking::slotId).containsExactly(slot1, slot2);
+    }
+
+    @Test
     void creerPack_createurReserveSaProprePrestation_leveSelfBookingException() {
         long creator = insertCreator("creator@bookings.test", "sub-creator-pack4");
         long offering = insertOffering(creator, 60, "100.00");

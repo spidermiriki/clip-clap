@@ -1,5 +1,6 @@
 package be.heh.clipclap.catalog.internal;
 
+import be.heh.clipclap.catalog.CatalogStats;
 import be.heh.clipclap.catalog.CreatorPublicProfile;
 import be.heh.clipclap.catalog.CreatorSummary;
 import be.heh.clipclap.catalog.CreatorSummaryPage;
@@ -7,6 +8,7 @@ import be.heh.clipclap.creators.AlbumService;
 import be.heh.clipclap.creators.CreatorProfileService;
 import be.heh.clipclap.creators.CreatorSearchCriteria;
 import be.heh.clipclap.offerings.OfferingApi;
+import be.heh.clipclap.reputation.ReputationApi;
 import be.heh.clipclap.users.UserApi;
 import org.springframework.stereotype.Service;
 
@@ -19,13 +21,15 @@ class GalleryService {
 	private final AlbumService albumService;
 	private final UserApi userApi;
 	private final OfferingApi offeringApi;
+	private final ReputationApi reputationApi;
 
 	GalleryService(CreatorProfileService creatorProfileService, AlbumService albumService, UserApi userApi,
-			OfferingApi offeringApi) {
+			OfferingApi offeringApi, ReputationApi reputationApi) {
 		this.creatorProfileService = creatorProfileService;
 		this.albumService = albumService;
 		this.userApi = userApi;
 		this.offeringApi = offeringApi;
+		this.reputationApi = reputationApi;
 	}
 
 	/** Créateurs visibles publiquement (profil validé, compte non suspendu, #75) et correspondant aux filtres (#14). */
@@ -41,6 +45,18 @@ class GalleryService {
 		return new CreatorSummaryPage(summaries, profilePage.page(), profilePage.size(), profilePage.totalElements());
 	}
 
+	/**
+	 * Chiffres clés de l'accueil (#76). Les créateurs actifs sont comptés avec le filtre de la
+	 * galerie (validés, sans les suspendus) : les deux nombres concordent toujours. Les prestations
+	 * terminées, la note moyenne et le délai de réponse viendront de reputation (#45).
+	 */
+	CatalogStats findStats() {
+		long actifs = creatorProfileService
+				.findAllValidated(0, 1, userApi.findAllSuspendedIds(), CreatorSearchCriteria.AUCUN)
+				.totalElements();
+		return new CatalogStats(actifs, null, null, null);
+	}
+
 	/** Profil public (#17), albums (#15) et prestations (#27) : mêmes règles de visibilité que la galerie (validé, non suspendu). */
 	CreatorPublicProfile findPublicProfile(long userId) {
 		return creatorProfileService.findByUserId(userId)
@@ -48,7 +64,7 @@ class GalleryService {
 				.filter(p -> userApi.findSuspendedIds(Set.of(userId)).isEmpty())
 				.map(p -> new CreatorPublicProfile(p.userId(), p.displayName(), p.photoUrl(), p.bio(),
 						p.city(), p.country(), p.serviceAreas(), albumService.findAlbumsOf(userId),
-						offeringApi.findOfferingsOf(userId)))
+						offeringApi.findOfferingsOf(userId), reputationApi.findCreatorReviews(userId)))
 				.orElseThrow(() -> new CreatorNotPublicException(userId));
 	}
 }

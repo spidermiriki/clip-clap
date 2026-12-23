@@ -6,8 +6,8 @@ Plateforme web de mise en relation entre créateurs visuels (photographes et vid
 
 | Nom | Modules dont il est responsable |
 |-----|--------------------------------|
-| Derouck Arredondo Francisco Homero | `creators`, `offerings`, `catalog`, `admin`, `notifications` (profil, albums, prestations, agenda, galerie, back-office) |
-| Dassi Kouam Gedeon | `users`, `bookings`, `reputation`, `moderation` (authentification, réservations, avis, badges, signalements) |
+| Derouck Arredondo Francisco Homero | `creators`, `offerings`, `catalog`, `reputation`, `moderation`, `admin`, `notifications` (profil, albums, prestations, agenda, galerie, avis, signalements, back-office) |
+| Dassi Kouam Gedeon | `users`, `bookings` (authentification, réservations) |
 
 > Chaque module a un seul responsable ; l'autre membre relit ses pull requests. Détail dans le [plan de release](docs/plan-de-release.md#répartition-des-responsabilités).
 

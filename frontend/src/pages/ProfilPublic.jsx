@@ -8,7 +8,10 @@ import BoutonSignaler from '../components/BoutonSignaler'
 import { formatDuree, formatPrix } from '../format'
 import styles from './ProfilPublic.module.css'
 
-// Profil public d'un créateur (wireframe 04, #17), ses prestations (#27) et ses albums (#15)
+const DATE_AVIS = new Intl.DateTimeFormat('fr-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'long', year: 'numeric' })
+const NOTE = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 1 })
+
+// Profil public d'un créateur (wireframe 04, #17), ses prestations (#27), ses albums (#15) et ses avis (#45)
 export default function ProfilPublic() {
   const { userId } = useParams()
   const auth = useAuth()
@@ -95,6 +98,7 @@ export default function ProfilPublic() {
   const lieu = [profile.city, profile.country].filter(Boolean).join(', ')
   // « Signaler » (#46) : réservé aux utilisateurs connectés, masqué sur son propre profil
   const peutSignaler = Boolean(auth.user) && String(ownUserId) !== String(userId)
+  const avis = profile.reviews ?? { averageRating: null, count: 0, reviews: [] }
 
   return (
     <main className={styles.container}>
@@ -111,6 +115,11 @@ export default function ProfilPublic() {
         <div>
           <h1>{profile.displayName}</h1>
           {lieu && <p className={styles.lieu}>{lieu}</p>}
+          {avis.count > 0 && (
+            <p className={styles.note}>
+              {NOTE.format(avis.averageRating)} / 5 · {avis.count} avis
+            </p>
+          )}
         </div>
       </header>
 
@@ -190,6 +199,24 @@ export default function ProfilPublic() {
           ))
         ) : (
           <p>Aucun album pour le moment.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="titre-avis">
+        <h2 id="titre-avis">Avis</h2>
+        {avis.count > 0 ? (
+          <ul className={styles.avis} aria-label="Avis des clients">
+            {avis.reviews.map((review) => (
+              <li key={review.id}>
+                <p className={styles.noteAvis}>
+                  {review.rating} / 5 · {DATE_AVIS.format(new Date(review.createdAt))}
+                </p>
+                <p>{review.comment}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Aucun avis pour le moment.</p>
         )}
       </section>
     </main>

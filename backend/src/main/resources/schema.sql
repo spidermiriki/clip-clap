@@ -191,6 +191,29 @@ CREATE TABLE IF NOT EXISTS booking_packs (
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS booking_pack_id BIGINT REFERENCES booking_packs (id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_bookings_pack ON bookings (booking_pack_id);
 
+-- Module reputation (v0.3)
+-- Réservations terminées qui ouvrent droit à un avis (#45), alimentées par l'événement
+-- BookingStatusChanged (passage à TERMINEE) : reputation ne lit pas la table bookings.
+-- completed_at fait partir le délai de 30 jours.
+CREATE TABLE IF NOT EXISTS reviewable_bookings (
+    booking_id   BIGINT      PRIMARY KEY REFERENCES bookings (id) ON DELETE CASCADE,
+    client_id    BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    creator_id   BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    completed_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_reviewable_bookings_client ON reviewable_bookings (client_id);
+
+-- Avis et notes (#45) : un seul par réservation terminée (clé unique sur booking_id)
+CREATE TABLE IF NOT EXISTS reviews (
+    id         BIGSERIAL     PRIMARY KEY,
+    booking_id BIGINT        NOT NULL UNIQUE REFERENCES reviewable_bookings (booking_id) ON DELETE CASCADE,
+    rating     SMALLINT      NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment    VARCHAR(1000) NOT NULL,
+    created_at TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ
+);
+
 -- Module moderation (v0.3)
 -- Signalements d'un média ou d'un avis (#46). Pas de clé étrangère vers la cible, dont la table
 -- dépend du type : son existence est vérifiée par l'API publique du module concerné.

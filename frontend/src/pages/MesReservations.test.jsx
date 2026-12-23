@@ -5,6 +5,8 @@ import MesReservations from './MesReservations'
 
 vi.mock('react-oidc-context', () => ({ useAuth: () => ({ user: { access_token: 'jeton' } }) }))
 vi.mock('../api/clientBookings', () => ({ getClientBookings: vi.fn(), cancelBooking: vi.fn() }))
+// Avis (#45) : couverts par AvisClient.test.jsx, ici sans avis ni prestation à évaluer
+vi.mock('../api/reviews', () => ({ getMyReviews: vi.fn(async () => ({ reviews: [], reviewable: [] })) }))
 
 const EN_ATTENTE = {
   id: 12,

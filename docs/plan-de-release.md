@@ -98,8 +98,8 @@
 - [ ] **(Gedeon)** Atomicité : si un créneau du pack n'est plus libre, toute la réservation est refusée
 
 #### Séance 9
-- [ ] **(Gedeon)** Avis et notes (texte + note de 1 à 5, dans les 30 jours suivant le statut Terminée)
-- [ ] **(Gedeon)** Bouton « Signaler » sur les avis et les médias
+- [ ] **(Francisco)** Avis et notes (texte + note de 1 à 5, dans les 30 jours suivant le statut Terminée) (#45, PR #158)
+- [ ] **(Francisco)** Bouton « Signaler » sur les avis et les médias (#46)
 - [ ] **(Francisco)** Statistiques publiques de la page d'accueil : créateurs actifs, prestations terminées, note moyenne, délai de réponse (#76, reporté de la galerie v0.1 : dépend de `offerings` et de `reputation`)
 - [ ] **Déploiement v0.3 + tests**
 
@@ -141,8 +141,8 @@ Le travail est réparti **par module** du monolithe modulaire : chaque module a 
 |--------|-------------|---------|
 | `users` | Dassi Kouam Gedeon | Inscription, connexion, rôles, sécurité |
 | `bookings` | Dassi Kouam Gedeon | Réservation simple et multiple, total et promo, acceptation et refus, anti-collision, annulation, expiration, statut Terminée, journal des changements de statut |
-| `reputation` | Dassi Kouam Gedeon | Avis, notes, badges automatiques |
-| `moderation` | Dassi Kouam Gedeon | Signalements des avis et des médias |
+| `reputation` | Derouck Arredondo Francisco Homero | Avis, notes, badges automatiques |
+| `moderation` | Derouck Arredondo Francisco Homero | Signalements des avis et des médias |
 | `creators` | Derouck Arredondo Francisco Homero | Profil créateur (bio, pays, zones), albums, upload des médias, statut de validation |
 | `offerings` | Derouck Arredondo Francisco Homero | Prestations à prix fixe, options payantes, agenda, disponibilités, préavis minimum, marge entre rendez-vous |
 | `catalog` | Derouck Arredondo Francisco Homero | Galerie publique, filtres, gestion des catégories |
