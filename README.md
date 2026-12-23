@@ -56,6 +56,7 @@ Conventions clés :
 - Les modules communiquent **par événements** (`publishEvent` / `@ApplicationModuleListener`) sauf quand une réponse immédiate est nécessaire (appel direct de l'API publique).
 - La structure est vérifiée automatiquement par `ApplicationModules.of(ClipclapApplication.class).verify()` (test `ModularityTests`).
 - Une **tâche planifiée** (`@Scheduled`, toutes les heures) expire les demandes de réservation restées En attente 7 jours ou dont le créneau a commencé (#36).
+- `reputation` écoute l'événement `BookingStatusChanged` de `bookings` après le commit (`@TransactionalEventListener`, dans sa propre transaction) : passage à Terminée pour ouvrir l'avis (#45), demandes et réponses des créateurs pour le délai moyen de réponse (#163). Le module d'événements de Spring Modulith n'est pas inclus, d'où ce choix plutôt que `@ApplicationModuleListener`.
 
 Diagrammes C4 complets : [docs/architecture/architecture-c4.md](docs/architecture/architecture-c4.md)
 

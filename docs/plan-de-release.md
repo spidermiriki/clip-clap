@@ -91,17 +91,22 @@
 ### v0.3 — Séances 8 à 9
 **Objectif :** Réservations avancées et réputation.
 
+> **État au 23/12/2026.** Les cases cochées sont mergées dans `main` (issue, puis PR entre parenthèses).
+> Encore en revue : #163 (statistiques de reputation, PR #164) et la fin de #138 (PR #168).
+> Reste ensuite la livraison (#47) : tests sur le déploiement (scénarios 25 à 32 bis), puis tag `v0.3`.
+
 #### Séance 8
-- [ ] **(Gedeon)** Réservation multiple : sélectionner plusieurs créneaux en une seule fois
-- [x] **(Gedeon)** Total calculé automatiquement (prestations + options)
-- [x] **(Gedeon)** Promo dégressive : 5 % dès 2 rendez-vous, 10 % dès 4 — sans paiement en ligne (#43)
-- [ ] **(Gedeon)** Atomicité : si un créneau du pack n'est plus libre, toute la réservation est refusée
+- [x] **(Gedeon)** Réservation multiple : sélectionner plusieurs créneaux en une seule fois (#41, PR #157) ; marge entre les créneaux d'un pack et ordre d'insertion contre l'interblocage (PR #162)
+- [x] **(Gedeon)** Total calculé automatiquement (prestations + options) (#43, PR #166)
+- [x] **(Gedeon)** Promo dégressive : 5 % dès 2 rendez-vous, 10 % dès 4 — sans paiement en ligne (#43, PR #166)
+- [x] **(Gedeon)** Atomicité : si un créneau du pack n'est plus libre, toute la réservation est refusée (#44, PR #167)
 
 #### Séance 9
-- [ ] **(Francisco)** Avis et notes (texte + note de 1 à 5, dans les 30 jours suivant le statut Terminée) (#45, PR #158)
-- [ ] **(Francisco)** Bouton « Signaler » sur les avis et les médias (#46)
-- [ ] **(Francisco)** Statistiques publiques de la page d'accueil : créateurs actifs, prestations terminées, note moyenne, délai de réponse (#76, reporté de la galerie v0.1 : dépend de `offerings` et de `reputation`)
-- [ ] **Déploiement v0.3 + tests**
+- [x] **(Francisco)** Avis et notes (texte + note de 1 à 5, dans les 30 jours suivant le statut Terminée) (#45, PR #158)
+- [x] **(Francisco)** Bouton « Signaler » sur les avis et les médias, contenus signalés dans le back-office (#46, PR #159)
+- [ ] **(Francisco)** Statistiques publiques de la page d'accueil : créateurs actifs, prestations terminées, note moyenne, délai de réponse (#76, PR #160 pour les créateurs actifs ; #163, PR #164 en revue pour les trois autres chiffres)
+- [ ] **(Francisco et Gedeon)** Avertissements oxlint `set-state-in-effect` supprimés et règle passée en erreur (#138, PR #161, #165 ; PR #168 en revue)
+- [ ] **Déploiement v0.3 + tests** (#47)
 
 ---
 
@@ -186,3 +191,4 @@ Le travail est réparti **par module** du monolithe modulaire : chaque module a 
 | 2026-11-16 | Cadrage S1 | Hébergement : **frontend sur Vercel, backend seul sur Render**, reliés par CORS (#5, #106, #107, #108, #109) ; remplace la décision du 11/11 (frontend embarqué dans le `.jar`, #60) | Demande de l'enseignant (deux origines distinctes) |
 | 2026-11-27 | v0.2 | Règles de travail : **pas de PR sans issue assignée** (avant de coder, vérifier l'assignation et qu'aucune branche ni PR de l'autre membre ne couvre déjà l'issue) ; **revue formelle obligatoire** (« Approve » dans GitHub, un simple commentaire ne vaut pas approbation) ; les avertissements oxlint `set-state-in-effect` (#138) sont **reportés en v0.3** | Doublon #132 / #134 : la même correction (`ON DELETE SET NULL` sur `bookings`) a été codée en parallèle par les deux membres, et #132 a été fermée au profit de #134 ; une approbation par commentaire n'apparaît pas dans l'historique de revue de la PR |
 | 2026-12-13 | v0.2 | **Fonctionnalités de la v0.2 terminées** (#31 à #38, plus la correction #146, l'annulation tardive côté créateur #152 et le refactoring #127, PR #155) ; livraison suivie dans #40, tag `v0.2` après les tests sur le déploiement | #127 devait passer en v0.3, mais #155 a été mergée avant le tag (voir le problème 24 du [journal des problèmes](journal-problemes.md)) : elle fait donc partie de la v0.2 |
+| 2026-12-23 | v0.3 | **Fonctionnalités de la v0.3 mergées ou en revue** : packs (#41, #43, #44), avis (#45), signalements (#46), statistiques de l'accueil (#76, complétées par #163) ; livraison suivie dans #47 | Base de production passée de Render à Neon après l'expiration de la base gratuite de Render |
