@@ -8,6 +8,8 @@ vi.mock('../api/catalog', async (importOriginal) => ({
   ...(await importOriginal()),
   getCreators: vi.fn(),
   getCategories: vi.fn(),
+  // Chiffres clés (#76) : couverts par StatsAccueil.test.jsx
+  getStats: vi.fn(async () => ({ activeCreators: 0, completedBookings: null, averageRating: null, averageResponseHours: null })),
 }))
 
 function UrlCourante() {

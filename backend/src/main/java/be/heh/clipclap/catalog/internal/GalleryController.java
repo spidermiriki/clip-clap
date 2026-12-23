@@ -1,5 +1,6 @@
 package be.heh.clipclap.catalog.internal;
 
+import be.heh.clipclap.catalog.CatalogStats;
 import be.heh.clipclap.catalog.Category;
 import be.heh.clipclap.catalog.CreatorPublicProfile;
 import be.heh.clipclap.catalog.CreatorSummaryPage;
@@ -42,6 +43,11 @@ class GalleryController {
 	@GetMapping("/creators/{userId}")
 	CreatorPublicProfile getCreatorProfile(@PathVariable long userId) {
 		return galleryService.findPublicProfile(userId);
+	}
+
+	@GetMapping("/stats")
+	CatalogStats getStats() {
+		return galleryService.findStats();
 	}
 
 	@GetMapping("/categories")

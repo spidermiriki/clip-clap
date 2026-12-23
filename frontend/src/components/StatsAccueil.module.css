@@ -1,0 +1,14 @@
+.stats {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  color: var(--text);
+}
+
+.stats strong {
+  color: var(--text-h);
+  font-size: 1.1rem;
+}

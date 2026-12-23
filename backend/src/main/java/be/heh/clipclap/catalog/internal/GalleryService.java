@@ -1,5 +1,6 @@
 package be.heh.clipclap.catalog.internal;
 
+import be.heh.clipclap.catalog.CatalogStats;
 import be.heh.clipclap.catalog.CreatorPublicProfile;
 import be.heh.clipclap.catalog.CreatorSummary;
 import be.heh.clipclap.catalog.CreatorSummaryPage;
@@ -42,6 +43,18 @@ class GalleryService {
 				.map(p -> new CreatorSummary(p.userId(), p.displayName(), p.photoUrl(), p.city(), p.country()))
 				.toList();
 		return new CreatorSummaryPage(summaries, profilePage.page(), profilePage.size(), profilePage.totalElements());
+	}
+
+	/**
+	 * Chiffres clés de l'accueil (#76). Les créateurs actifs sont comptés avec le filtre de la
+	 * galerie (validés, sans les suspendus) : les deux nombres concordent toujours. Les prestations
+	 * terminées, la note moyenne et le délai de réponse viendront de reputation (#45).
+	 */
+	CatalogStats findStats() {
+		long actifs = creatorProfileService
+				.findAllValidated(0, 1, userApi.findAllSuspendedIds(), CreatorSearchCriteria.AUCUN)
+				.totalElements();
+		return new CatalogStats(actifs, null, null, null);
 	}
 
 	/** Profil public (#17), albums (#15) et prestations (#27) : mêmes règles de visibilité que la galerie (validé, non suspendu). */

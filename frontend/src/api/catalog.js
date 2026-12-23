@@ -147,6 +147,11 @@ async function mockGetCategories() {
   return MOCK_CATEGORIES
 }
 
+async function mockGetStats() {
+  await delay(MOCK_DELAY_MS)
+  return { activeCreators: MOCK_CREATORS.length, completedBookings: 34, averageRating: 4.6, averageResponseHours: 5.2 }
+}
+
 // ── API réelle ────────────────────────────────────────────────────────────────
 
 /** Paramètres de GET /api/catalog/creators ; les filtres vides ne sont pas envoyés. */
@@ -174,6 +179,11 @@ async function fetchGetCategories() {
   return handleResponse(res)
 }
 
+async function fetchGetStats() {
+  const res = await fetch(apiUrl('/api/catalog/stats'))
+  return handleResponse(res)
+}
+
 // ── Exports publics ───────────────────────────────────────────────────────────
 
 /**
@@ -195,4 +205,12 @@ export function getCreatorProfile(userId) {
 /** Renvoie les types de prestation ([{ id, name }]) proposés comme filtre. */
 export function getCategories() {
   return USE_MOCK ? mockGetCategories() : fetchGetCategories()
+}
+
+/**
+ * Renvoie les chiffres clés de l'accueil (#76) :
+ * { activeCreators, completedBookings, averageRating, averageResponseHours }, null sans donnée.
+ */
+export function getStats() {
+  return USE_MOCK ? mockGetStats() : fetchGetStats()
 }

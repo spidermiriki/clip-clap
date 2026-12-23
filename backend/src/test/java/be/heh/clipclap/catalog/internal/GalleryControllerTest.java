@@ -284,6 +284,44 @@ class GalleryControllerTest {
 				.expectBody().jsonPath("$.detail").isEqualTo("size doit être compris entre 1 et 50");
 	}
 
+	// ── Statistiques de l'accueil (#76) ─────────────────────────────────────
+
+	@Test
+	void getStats_sansToken_compteLesCreateursActifsCommeLaGalerie() {
+		insertValidatedCreator("actif1@stats.test", "Actif 1");
+		insertValidatedCreator("actif2@stats.test", "Actif 2");
+		insertValidatedCreator("suspendu@stats.test", "Suspendu", true);
+		insertValidatedCreator("attente@stats.test", "En attente");
+		jdbcClient.sql("""
+				UPDATE creator_profiles SET validation_status = 'PENDING'
+				WHERE user_id = (SELECT id FROM users WHERE email = 'attente@stats.test')
+				""").update();
+
+		restTestClient.get().uri("/api/catalog/stats")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.activeCreators").isEqualTo(2);
+
+		restTestClient.get().uri("/api/catalog/creators")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.totalElements").isEqualTo(2);
+	}
+
+	@Test
+	void getStats_sansDonnees_zeroCreateurEtValeursNulles() {
+		restTestClient.get().uri("/api/catalog/stats")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.activeCreators").isEqualTo(0)
+				.jsonPath("$.completedBookings").doesNotExist()
+				.jsonPath("$.averageRating").doesNotExist()
+				.jsonPath("$.averageResponseHours").doesNotExist();
+	}
+
 	private void insertValidatedCreator(String email, String displayName) {
 		insertValidatedCreator(email, displayName, false);
 	}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getCategories, getCreators } from '../api/catalog'
+import StatsAccueil from '../components/StatsAccueil'
 import styles from './Galerie.module.css'
 
 const PAGE_SIZE = 12
@@ -96,6 +97,7 @@ export default function Galerie() {
     <main className={styles.container}>
       <h1>Galerie des créateurs</h1>
       <p className={styles.accroche}>Trouvez un photographe ou un vidéaste pour votre projet.</p>
+      <StatsAccueil />
 
       <form className={styles.filtres} onSubmit={handleFiltrer} role="search">
         <label>
