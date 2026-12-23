@@ -12,7 +12,9 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -263,6 +265,15 @@ class BookingRepository {
                 rs.getString("new_status"),
                 toInstant(rs.getTimestamp("changed_at"))
         );
+    }
+
+    /** Nombre de réservations par statut (#52) ; un pack compte une réservation par créneau. */
+    Map<String, Long> countByStatus() {
+        Map<String, Long> counts = new HashMap<>();
+        jdbc.sql("SELECT status, COUNT(*) AS total FROM bookings GROUP BY status")
+                .query((rs, n) -> counts.put(rs.getString("status"), rs.getLong("total")))
+                .list();
+        return counts;
     }
 
     private static Instant toInstant(Timestamp timestamp) {

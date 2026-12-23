@@ -2,6 +2,7 @@ package be.heh.clipclap.users.internal;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,6 +50,18 @@ class UserRepository {
 		return new HashSet<>(jdbc.sql("SELECT id FROM users WHERE suspended = true")
 			.query(Long.class)
 			.list());
+	}
+
+	/** Nombre de comptes par rôle (#52), chaque rôle présent même à 0. */
+	Map<String, Long> countByRole() {
+		Map<String, Long> counts = new LinkedHashMap<>();
+		for (String role : List.of("CLIENT", "CREATOR", "ADMIN")) {
+			counts.put(role, 0L);
+		}
+		jdbc.sql("SELECT role, COUNT(*) AS total FROM users GROUP BY role")
+			.query((rs, n) -> counts.put(rs.getString("role"), rs.getLong("total")))
+			.list();
+		return counts;
 	}
 
 	/** E-mails de ces utilisateurs (#31), un par identifiant trouvé. */
