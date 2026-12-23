@@ -359,6 +359,47 @@ class GalleryControllerTest {
 				.jsonPath("$.averageResponseHours").isEqualTo(3.0);
 	}
 
+	@Test
+	void getStats_createurSuspendu_exclusDeLaNoteEtDuDelaiMaisPrestationComptee() {
+		long actif = insertValidatedCreator("actif@stats.test", "Actif", false);
+		long suspendu = insertValidatedCreator("suspendu@stats.test", "Suspendu", true);
+		long client = jdbcClient.sql("INSERT INTO users (email, sub, role) VALUES ('client@stats.test', 'sub-client-stats', 'CLIENT') RETURNING id")
+				.query(Long.class).single();
+		insertPrestationEvaluee(actif, client, 5, 2);
+		insertPrestationEvaluee(suspendu, client, 1, 40);
+
+		restTestClient.get().uri("/api/catalog/stats")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.activeCreators").isEqualTo(1)
+				.jsonPath("$.completedBookings").isEqualTo(2)
+				.jsonPath("$.averageRating").isEqualTo(5.0)
+				.jsonPath("$.averageResponseHours").isEqualTo(2.0);
+	}
+
+	/** Prestation terminée, évaluée {@code note}, dont la demande a reçu une réponse en {@code heures}. */
+	private void insertPrestationEvaluee(long creator, long client, int note, int heures) {
+		long booking = jdbcClient.sql("""
+				INSERT INTO bookings (client_id, creator_id, total_price, status)
+				VALUES (:client, :creator, 100.00, 'TERMINEE') RETURNING id
+				""")
+				.param("client", client).param("creator", creator)
+				.query(Long.class).single();
+		jdbcClient.sql("""
+				INSERT INTO reviewable_bookings (booking_id, client_id, creator_id, completed_at)
+				VALUES (:b, :client, :creator, now())
+				""")
+				.param("b", booking).param("client", client).param("creator", creator).update();
+		jdbcClient.sql("INSERT INTO reviews (booking_id, rating, comment) VALUES (:b, :r, 'Avis')")
+				.param("b", booking).param("r", note).update();
+		jdbcClient.sql("""
+				INSERT INTO booking_responses (booking_id, creator_id, requested_at, responded_at)
+				VALUES (:b, :creator, TIMESTAMPTZ '2027-03-01 10:00Z', TIMESTAMPTZ '2027-03-01 10:00Z' + make_interval(hours => :h))
+				""")
+				.param("b", booking).param("creator", creator).param("h", heures).update();
+	}
+
 	private void insertValidatedCreator(String email, String displayName) {
 		insertValidatedCreator(email, displayName, false);
 	}

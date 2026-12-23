@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Set;
 
 /** Demandes de réservation et réponses des créateurs (#163), pour le délai moyen de réponse. */
 @Repository
@@ -41,13 +42,20 @@ class BookingResponseRepository {
                 .update();
     }
 
-    /** {@code null} tant qu'aucune demande n'a reçu de réponse. */
-    Double averageResponseHours() {
-        return jdbc.sql("""
+    /**
+     * {@code null} tant qu'aucune demande n'a reçu de réponse. Chaque réservation compte pour une
+     * demande, y compris chaque créneau d'un pack ; les créateurs exclus (suspendus) ne comptent pas.
+     */
+    Double averageResponseHours(Set<Long> excludedCreatorIds) {
+        String sql = """
                 SELECT AVG(EXTRACT(EPOCH FROM (responded_at - requested_at))) / 3600.0
                 FROM booking_responses
                 WHERE responded_at IS NOT NULL
-                """)
+                """;
+        var requete = excludedCreatorIds.isEmpty()
+                ? jdbc.sql(sql)
+                : jdbc.sql(sql + " AND creator_id NOT IN (:excluded)").param("excluded", excludedCreatorIds);
+        return requete
                 .query((rs, n) -> {
                     double heures = rs.getDouble(1);
                     return rs.wasNull() ? null : heures;

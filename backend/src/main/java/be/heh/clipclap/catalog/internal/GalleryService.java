@@ -52,10 +52,12 @@ class GalleryService {
 	 * terminées, la note moyenne et le délai de réponse viennent de reputation (#163).
 	 */
 	CatalogStats findStats() {
+		Set<Long> suspendus = userApi.findAllSuspendedIds();
 		long actifs = creatorProfileService
-				.findAllValidated(0, 1, userApi.findAllSuspendedIds(), CreatorSearchCriteria.AUCUN)
+				.findAllValidated(0, 1, suspendus, CreatorSearchCriteria.AUCUN)
 				.totalElements();
-		GlobalStats reputation = reputationApi.findGlobalStats();
+		// Comme pour les créateurs actifs, les suspendus ne comptent ni dans la note ni dans le délai
+		GlobalStats reputation = reputationApi.findGlobalStats(suspendus);
 		return new CatalogStats(actifs, reputation.completedBookings(), reputation.averageRating(),
 				reputation.averageResponseHours());
 	}

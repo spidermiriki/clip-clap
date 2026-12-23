@@ -13,6 +13,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 class ReviewRepository {
@@ -118,9 +119,13 @@ class ReviewRepository {
         return jdbc.sql("SELECT COUNT(*) FROM reviewable_bookings").query(Long.class).single();
     }
 
-    /** {@code null} sans aucun avis. */
-    Double averageRating() {
-        return jdbc.sql("SELECT AVG(rating) FROM reviews")
+    /** {@code null} sans aucun avis ; les avis des créateurs exclus (suspendus) ne comptent pas. */
+    Double averageRating(Set<Long> excludedCreatorIds) {
+        String sql = "SELECT AVG(r.rating) FROM reviews r JOIN reviewable_bookings rb ON rb.booking_id = r.booking_id";
+        var requete = excludedCreatorIds.isEmpty()
+                ? jdbc.sql(sql)
+                : jdbc.sql(sql + " WHERE rb.creator_id NOT IN (:excluded)").param("excluded", excludedCreatorIds);
+        return requete
                 .query((rs, n) -> {
                     double moyenne = rs.getDouble(1);
                     return rs.wasNull() ? null : moyenne;

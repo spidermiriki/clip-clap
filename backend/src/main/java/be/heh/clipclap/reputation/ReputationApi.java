@@ -3,6 +3,7 @@ package be.heh.clipclap.reputation;
 import be.heh.clipclap.reputation.CreatorReviews.PublicReview;
 
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * API publique du module reputation, utilisable par les autres modules.
@@ -20,8 +21,12 @@ public interface ReputationApi {
     /**
      * Chiffres globaux affichés sur l'accueil (#163) : prestations terminées, note moyenne et délai
      * moyen de réponse des créateurs, calculés sur les données de reputation.
+     *
+     * @param excludedCreatorIds créateurs dont les avis et les délais de réponse ne comptent pas
+     *                           (suspendus, donc absents de la galerie) ; leurs prestations terminées
+     *                           restent comptées, puisqu'elles ont eu lieu
      */
-    GlobalStats findGlobalStats();
+    GlobalStats findGlobalStats(Set<Long> excludedCreatorIds);
 
     /**
      * Un avis publié (#46) : le module moderation vérifie qu'il existe avant de le laisser signaler,
