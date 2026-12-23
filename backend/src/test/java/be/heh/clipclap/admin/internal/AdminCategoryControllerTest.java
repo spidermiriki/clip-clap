@@ -171,8 +171,8 @@ class AdminCategoryControllerTest {
                 .isZero();
         assertThat(jdbc.sql("SELECT COUNT(*) FROM creator_categories WHERE creator_id = :c").param("c", creator)
                 .query(Long.class).single()).isZero();
-        assertThat(jdbc.sql("SELECT category_id FROM offerings WHERE id = :id").param("id", offering)
-                .query((rs, n) -> rs.getObject(1)).single()).isNull();
+        assertThat(jdbc.sql("SELECT category_id IS NULL FROM offerings WHERE id = :id").param("id", offering)
+                .query(Boolean.class).single()).isTrue();
         client.delete().uri("/api/admin/categories/{id}", sport).exchange().expectStatus().isNotFound();
     }
 
