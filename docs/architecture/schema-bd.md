@@ -355,6 +355,7 @@ Les réservations terminées qui ouvrent droit à un avis (#45). Le module `repu
 | `client_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE`, index `idx_reviewable_bookings_client` ; seul ce client peut laisser l'avis |
 | `creator_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE` ; le créateur évalué |
 | `completed_at` | `TIMESTAMPTZ` | `NOT NULL` ; passage à Terminée, point de départ des 30 jours pour laisser un avis |
+| `moderated_at` | `TIMESTAMPTZ` | `NULL` sauf si l'avis de cette réservation a été supprimé par l'administrateur (#48) : le client ne peut alors plus en laisser un nouveau (409), et la réservation n'est plus proposée à évaluer |
 
 ### `reviews` — module `reputation`
 
@@ -371,7 +372,7 @@ Les avis et notes des clients (#45), affichés sur le profil public du créateur
 
 ### `reports` — module `moderation`
 
-Les signalements de contenus (#46) : un utilisateur connecté signale un média ou un avis, et le back-office regroupe les signalements par contenu (`GET /api/admin/reports`). Le module `moderation` ne lit ni `media` ni `reviews` : il vérifie que le contenu existe, et en obtient l'aperçu, par l'API publique du module qui le possède.
+Les signalements de contenus (#46) : un utilisateur connecté signale un média ou un avis, et le back-office regroupe les signalements ouverts par contenu (`GET /api/admin/reports`). L'administrateur les traite par contenu (#48) : il supprime le contenu ou lève les signalements, et dans les deux cas tous les signalements ouverts du contenu sont clôturés, jamais supprimés. Le module `moderation` ne lit ni `media` ni `reviews` : il vérifie que le contenu existe, et en obtient l'aperçu, par l'API publique du module qui le possède.
 
 | Colonne | Type | Contraintes |
 |---------|------|-------------|
@@ -381,8 +382,11 @@ Les signalements de contenus (#46) : un utilisateur connecté signale un média 
 | `target_id` | `BIGINT` | `NOT NULL` ; identifiant du média ou de l'avis. Pas de clé étrangère, car la colonne désigne l'une ou l'autre table selon `target_type` ; un contenu supprimé depuis reste listé, sans aperçu |
 | `reason` | `VARCHAR(500)` | facultatif ; motif libre |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` |
+| `resolved_at` | `TIMESTAMPTZ` | `NULL` tant que le signalement est ouvert ; date du traitement par l'administrateur (#48) |
+| `resolution` | `VARCHAR(20)` | `NULL` tant que le signalement est ouvert, sinon `CHECK (resolution IN ('CONTENT_DELETED', 'DISMISSED'))` : contenu supprimé, ou signalement levé et contenu conservé |
+| `resolved_by` | `BIGINT` | `REFERENCES users (id) ON DELETE SET NULL` ; administrateur qui a traité le signalement |
 
-Contrainte `UNIQUE (reporter_id, target_type, target_id)` : un utilisateur ne signale qu'une fois le même contenu. Index `idx_reports_target` sur `(target_type, target_id)` pour regrouper les signalements par contenu.
+Contrainte `UNIQUE (reporter_id, target_type, target_id)` : un utilisateur ne signale qu'une fois le même contenu, y compris après la clôture (un signalement levé ne se répète pas). Index `idx_reports_target` sur `(target_type, target_id)` pour regrouper les signalements par contenu.
 
 ### Suppressions en cascade
 
