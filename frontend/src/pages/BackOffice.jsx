@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { useAuth } from 'react-oidc-context'
 import { Link } from 'react-router-dom'
 import { listPendingCreators, rejectCreator, validateCreator } from '../api/admin'
+import CategoriesAdmin from '../components/CategoriesAdmin'
 import SignalementsAdmin from '../components/SignalementsAdmin'
 import styles from './BackOffice.module.css'
 
-// Back-office administrateur (wireframe 11) : validation des comptes créateurs (#33), contenus signalés (#46)
+// Back-office administrateur (wireframe 11) : validation des comptes créateurs (#33), contenus signalés (#46),
+// catégories de prestation (#50)
 export default function BackOffice() {
   const { user } = useAuth()
   const token = user?.access_token ?? null
@@ -136,6 +138,8 @@ export default function BackOffice() {
       )}
 
       <SignalementsAdmin token={token} />
+
+      <CategoriesAdmin token={token} />
 
       <p><Link to="/">Voir la galerie</Link></p>
     </main>
