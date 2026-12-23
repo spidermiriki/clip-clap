@@ -82,14 +82,31 @@ describe('AvisClient (#45, wireframe 09)', () => {
     expect(updateReview).toHaveBeenCalledWith(7, { rating: 5, comment: 'Excellent' }, 'jeton')
   })
 
-  it('supprime un avis', async () => {
+  it('supprime un avis après confirmation', async () => {
     render(<AvisClient reservations={RESERVATIONS} token="jeton" />)
     await screen.findByRole('heading', { name: 'Mes avis' })
+    const mesAvis = section('Mes avis')
 
-    fireEvent.click(within(section('Mes avis')).getByRole('button', { name: 'Supprimer' }))
+    fireEvent.click(within(mesAvis).getByRole('button', { name: 'Supprimer' }))
+    expect(deleteReview).not.toHaveBeenCalled()
+    expect(mesAvis).toHaveTextContent('Supprimer définitivement cet avis ?')
+    fireEvent.click(within(mesAvis).getByRole('button', { name: 'Confirmer la suppression' }))
 
     await vi.waitFor(() => expect(getMyReviews).toHaveBeenCalledTimes(2))
     expect(deleteReview).toHaveBeenCalledWith(7, 'jeton')
+  })
+
+  it("n'efface rien si la suppression est annulée (revue de #158)", async () => {
+    render(<AvisClient reservations={RESERVATIONS} token="jeton" />)
+    await screen.findByRole('heading', { name: 'Mes avis' })
+    const mesAvis = section('Mes avis')
+
+    fireEvent.click(within(mesAvis).getByRole('button', { name: 'Supprimer' }))
+    fireEvent.click(within(mesAvis).getByRole('button', { name: 'Annuler' }))
+
+    expect(deleteReview).not.toHaveBeenCalled()
+    expect(within(mesAvis).queryByRole('button', { name: 'Confirmer la suppression' })).not.toBeInTheDocument()
+    expect(within(mesAvis).getByRole('button', { name: 'Supprimer' })).toBeInTheDocument()
   })
 
   it("affiche l'erreur renvoyée par le serveur", async () => {

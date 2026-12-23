@@ -62,6 +62,8 @@ export default function AvisClient({ reservations, token }) {
   const [actionErreur, setActionErreur] = useState(null)
   const [enCours, setEnCours] = useState(false)
   const [enEdition, setEnEdition] = useState(null)
+  // Avis dont la suppression attend une confirmation : un clic par erreur ne l'efface pas (revue de #158)
+  const [aSupprimer, setASupprimer] = useState(null)
 
   useEffect(() => {
     let ignore = false
@@ -90,6 +92,7 @@ export default function AvisClient({ reservations, token }) {
     try {
       await action()
       setEnEdition(null)
+      setASupprimer(null)
     } catch (err) {
       setActionErreur(err?.message ?? echec)
     } finally {
@@ -158,21 +161,45 @@ export default function AvisClient({ reservations, token }) {
                       <>
                         <span className={styles.details}>Note : {review.rating} / 5</span>
                         <p className={styles.texte}>{review.comment}</p>
-                        <div className={styles.boutons}>
-                          <button type="button" disabled={enCours} onClick={() => setEnEdition(review.id)}>
-                            Modifier
-                          </button>
-                          <button
-                            type="button"
-                            disabled={enCours}
-                            onClick={() => executer(
-                              () => deleteReview(review.id, token),
-                              "Votre avis n'a pas pu être supprimé.",
-                            )}
-                          >
-                            Supprimer
-                          </button>
-                        </div>
+                        {aSupprimer === review.id ? (
+                          <div role="group" aria-label="Confirmer la suppression de l'avis">
+                            <p className={styles.details}>
+                              Supprimer définitivement cet avis ? Une fois le délai de 30 jours passé,
+                              vous ne pourrez plus en laisser un nouveau.
+                            </p>
+                            <div className={styles.boutons}>
+                              <button
+                                type="button"
+                                disabled={enCours}
+                                onClick={() => executer(
+                                  () => deleteReview(review.id, token),
+                                  "Votre avis n'a pas pu être supprimé.",
+                                )}
+                              >
+                                Confirmer la suppression
+                              </button>
+                              <button type="button" disabled={enCours} onClick={() => setASupprimer(null)}>
+                                Annuler
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className={styles.boutons}>
+                            <button
+                              type="button"
+                              disabled={enCours}
+                              onClick={() => {
+                                setASupprimer(null)
+                                setEnEdition(review.id)
+                              }}
+                            >
+                              Modifier
+                            </button>
+                            <button type="button" disabled={enCours} onClick={() => setASupprimer(review.id)}>
+                              Supprimer
+                            </button>
+                          </div>
+                        )}
                       </>
                     )}
                   </li>
