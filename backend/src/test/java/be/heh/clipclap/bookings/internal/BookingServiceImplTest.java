@@ -212,10 +212,28 @@ class BookingServiceImplTest {
         assertThat(pack).allSatisfy(booking -> {
             assertThat(booking.status()).isEqualTo("EN_ATTENTE");
             assertThat(booking.clientId()).isEqualTo(client);
-            assertThat(booking.totalPrice()).isEqualByComparingTo(new BigDecimal("120.00"));
+            // 120 € (options comprises) moins 5 % : pack de 2 créneaux (#43, scénario 25)
+            assertThat(booking.totalPrice()).isEqualByComparingTo(new BigDecimal("114.00"));
             assertThat(booking.packId()).isNotNull().isEqualTo(pack.get(0).packId());
         });
         assertThat(pack).extracting(Booking::slotId).containsExactlyInAnyOrder(slot1, slot2);
+    }
+
+    @Test
+    void creerPack_quatreCreneaux_enregistreLePrixAvecDixPourCentDeReduction() {
+        long client = insertUser("client@bookings.test", "sub-client-pack9", "CLIENT");
+        long creator = insertCreator("creator@bookings.test", "sub-creator-pack9");
+        long offering = insertOffering(creator, 60, "100.00");
+        List<Long> slots = List.of(
+                insertSlot(creator, "2030-01-01T09:00+00:00", "2030-01-01T10:00+00:00"),
+                insertSlot(creator, "2030-01-02T09:00+00:00", "2030-01-02T10:00+00:00"),
+                insertSlot(creator, "2030-01-03T09:00+00:00", "2030-01-03T10:00+00:00"),
+                insertSlot(creator, "2030-01-04T09:00+00:00", "2030-01-04T10:00+00:00"));
+
+        List<Booking> pack = service.creerPack(client, new BookingPackCommand(offering, slots, Set.of()));
+
+        assertThat(pack).hasSize(4).allSatisfy(booking ->
+                assertThat(booking.totalPrice()).isEqualByComparingTo(new BigDecimal("90.00")));
     }
 
     @Test

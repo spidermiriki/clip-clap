@@ -117,7 +117,8 @@ class BookingServiceImpl {
      * des autres créneaux du pack — seul {@code booking_pack_id} les distingue, posé une fois pour
      * toutes par {@code booking_packs} avant l'insertion. Une seule transaction : si un créneau
      * échoue (déjà pris entre temps, par exemple), aucun des bookings du pack n'est créé (tout ou
-     * rien, #44 affine le cas concurrent). Total et promo dégressive restent à calculer (#43).
+     * rien, #44 affine le cas concurrent). Chaque booking garde son prix, promo
+     * dégressive déduite ({@link PackDiscount}, #43).
      */
     @Transactional
     List<Booking> creerPack(long clientId, BookingPackCommand command) {
@@ -151,6 +152,8 @@ class BookingServiceImpl {
             }
         }
 
+        // Même prix pour tous les créneaux du pack, figé à la création comme pour une réservation simple
+        var slotPrice = PackDiscount.discountedPrice(quote.total(), slotIds.size());
         long packId = bookings.createPack(clientId, offering.creatorUserId(), command.offeringId());
         List<Booking> created = new ArrayList<>();
         for (Long slotId : slotIds) {
@@ -164,7 +167,7 @@ class BookingServiceImpl {
                 // uq_bookings_slot_active (#30) : même fenêtre de concurrence que #29, entre le
                 // recontrôle ci-dessus et cet INSERT — la transaction entière est annulée.
                 booking = bookings.create(clientId, offering.creatorUserId(), command.offeringId(), slotId,
-                        quote.total(), packId);
+                        slotPrice, packId);
             } catch (DuplicateKeyException e) {
                 throw new SlotNotBookableException(slotId);
             }

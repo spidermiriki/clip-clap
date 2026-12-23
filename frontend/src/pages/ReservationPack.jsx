@@ -4,6 +4,7 @@ import { useAuth } from 'react-oidc-context'
 import { getCreatorProfile } from '../api/catalog'
 import { getAvailableSlots } from '../api/availability'
 import { createBookingPack } from '../api/bookings'
+import { totalPack } from '../promoPack'
 import { formatCreneau, formatDuree, formatPrix } from '../format'
 import styles from './ReservationPack.module.css'
 
@@ -113,7 +114,7 @@ export default function ReservationPack() {
         .filter((o) => optionIds.has(o.id))
         .reduce((somme, o) => somme + Number(o.extraPrice), Number(offering.basePrice))
     : 0
-  const total = prixParCreneau * selection.size
+  const { pourcentage, sousTotal, remise, total } = totalPack(prixParCreneau, selection.size)
 
   async function envoyer(e) {
     e.preventDefault()
@@ -243,8 +244,17 @@ export default function ReservationPack() {
 
         <section aria-labelledby="titre-recap" className={styles.recap}>
           <h2 id="titre-recap">Récapitulatif</h2>
+          {pourcentage > 0 && (
+            <ul className={styles.detail} aria-label="Détail du prix">
+              <li>Sous-total : {formatPrix(sousTotal)}</li>
+              <li>Réduction pack ({pourcentage} %) : − {formatPrix(remise)}</li>
+            </ul>
+          )}
           <p className={styles.total}>
             {selection.size} créneau{selection.size > 1 ? 'x' : ''} — Total : {formatPrix(total)}
+          </p>
+          <p className={styles.info}>
+            5 % de réduction dès 2 créneaux, 10 % dès 4. Montant indicatif, aucun paiement en ligne.
           </p>
           <button type="submit" disabled={selection.size < 2 || envoi}>Envoyer le pack</button>
         </section>

@@ -89,6 +89,7 @@ Ces valeurs ne sont pas codées en dur ; elles sont agrégées par le module `ca
 - Total mis à jour en temps réel avec la **promo dégressive** :
   - 5 % de réduction à partir de 2 réservations
   - 10 % de réduction à partir de 4 réservations
+  - réduction arrondie au centime sur chaque créneau, et enregistrée dans le prix de chaque réservation du pack
 - Le total est affiché à titre informatif (aucun paiement en ligne)
 - **Atomicité** : si l'un des créneaux n'est plus disponible au moment de la confirmation, toute la réservation est refusée
 
