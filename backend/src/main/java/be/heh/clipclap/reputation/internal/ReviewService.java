@@ -3,6 +3,7 @@ package be.heh.clipclap.reputation.internal;
 import be.heh.clipclap.reputation.CreatorReviews;
 import be.heh.clipclap.reputation.CreatorReviews.PublicReview;
 import be.heh.clipclap.reputation.ReputationApi;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +27,8 @@ class ReviewService implements ReputationApi {
     private final ReviewRepository reviews;
     private final Clock clock;
 
-    ReviewService(ReviewRepository reviews, Clock reputationClock) {
+    // @Qualifier : offeringsClock est @Primary et l'emporterait sur le nom du paramètre
+    ReviewService(ReviewRepository reviews, @Qualifier("reputationClock") Clock reputationClock) {
         this.reviews = reviews;
         this.clock = reputationClock;
     }
