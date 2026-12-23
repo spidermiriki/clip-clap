@@ -337,7 +337,7 @@ Une réservation multiple en pack (#41) : plusieurs créneaux de la même presta
 
 ### `reviewable_bookings` — module `reputation`
 
-Les réservations terminées qui ouvrent droit à un avis (#45). Le module `reputation` ne lit pas la table `bookings` : il remplit celle-ci lui-même en écoutant l'événement `BookingStatusChanged` de `bookings` (passage à `TERMINEE`), après le commit de la transaction. Une réservation terminée avant l'ajout de cette table n'y figure pas.
+Les réservations terminées qui ouvrent droit à un avis (#45). Le module `reputation` ne lit pas la table `bookings` : il remplit celle-ci lui-même en écoutant l'événement `BookingStatusChanged` de `bookings` (passage à `TERMINEE`), après le commit de la transaction. Une réservation terminée avant l'ajout de cette table n'y figure pas et n'ouvrira donc jamais droit à un avis : choix assumé (revue de #158), car la base en ligne ne contenait aucune réservation au déploiement ; un rattrapage n'est pas prévu.
 
 | Colonne | Type | Contraintes |
 |---------|------|-------------|
