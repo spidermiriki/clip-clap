@@ -190,3 +190,19 @@ CREATE TABLE IF NOT EXISTS booking_packs (
 
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS booking_pack_id BIGINT REFERENCES booking_packs (id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS idx_bookings_pack ON bookings (booking_pack_id);
+
+-- Module moderation (v0.3)
+-- Signalements d'un média ou d'un avis (#46). Pas de clé étrangère vers la cible, dont la table
+-- dépend du type : son existence est vérifiée par l'API publique du module concerné.
+-- Une personne ne signale qu'une fois le même contenu (clé unique).
+CREATE TABLE IF NOT EXISTS reports (
+    id          BIGSERIAL   PRIMARY KEY,
+    reporter_id BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    target_type VARCHAR(10) NOT NULL CHECK (target_type IN ('MEDIA', 'REVIEW')),
+    target_id   BIGINT      NOT NULL,
+    reason      VARCHAR(500),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (reporter_id, target_type, target_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reports_target ON reports (target_type, target_id);
