@@ -140,6 +140,35 @@ describe('ProfilPublic (#17)', () => {
     expect(await screen.findByText(/^Mariage · 8 h · 1\s?200,00\s€$/)).toBeInTheDocument()
   })
 
+  it('affiche la note moyenne et les avis des clients (#45, scénario 28)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue({
+      ...PROFIL,
+      reviews: {
+        averageRating: 4.5,
+        count: 2,
+        reviews: [
+          { id: 2, rating: 5, comment: 'Photos magnifiques', createdAt: '2027-03-12T10:00:00Z', updatedAt: null },
+          { id: 1, rating: 4, comment: 'Très pro', createdAt: '2027-03-01T10:00:00Z', updatedAt: null },
+        ],
+      },
+    })
+    renderProfil('/createurs/3')
+
+    expect(await screen.findByText('4,5 / 5 · 2 avis')).toBeInTheDocument()
+    const avis = screen.getByRole('list', { name: 'Avis des clients' })
+    expect(avis).toHaveTextContent('5 / 5 · 12 mars 2027')
+    expect(avis).toHaveTextContent('Photos magnifiques')
+    expect(avis).toHaveTextContent('Très pro')
+  })
+
+  it('indique l\'absence d\'avis', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue({ ...PROFIL, reviews: { averageRating: null, count: 0, reviews: [] } })
+    renderProfil('/createurs/3')
+
+    expect(await screen.findByText('Aucun avis pour le moment.')).toBeInTheDocument()
+    expect(screen.queryByText(/ avis$/)).not.toBeInTheDocument()
+  })
+
   it('indique l\'absence de prestation', async () => {
     vi.mocked(getCreatorProfile).mockResolvedValue({ ...PROFIL, offerings: [] })
     renderProfil('/createurs/3')

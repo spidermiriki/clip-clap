@@ -1,6 +1,6 @@
 # Schéma physique de la base de données
 
-Projet **Clic & Clap** — version **v0.2** (prestations, agenda et réservations)
+Projet **Clic & Clap** — version **v0.3** (en cours : réservation en pack, avis et notes)
 
 La base est une **PostgreSQL 17** unique, partagée par tous les modules du monolithe. Les tables sont créées au démarrage de l'application par [`schema.sql`](../../backend/src/main/resources/schema.sql) (`spring.sql.init.mode=always`, instructions `CREATE … IF NOT EXISTS`) et lues ou écrites avec `JdbcClient`, en SQL explicite et paramétré.
 
@@ -28,6 +28,9 @@ erDiagram
     offerings |o--o{ bookings : "réservée"
     availability_slots |o--o{ bookings : "occupé par"
     bookings ||--o{ booking_status_history : "trace"
+    booking_packs |o--o{ bookings : "regroupe"
+    bookings ||--o| reviewable_bookings : "terminée"
+    reviewable_bookings ||--o| reviews : "évaluée par"
 
     users {
         BIGSERIAL id PK
@@ -118,6 +121,31 @@ erDiagram
         TIMESTAMPTZ created_at "NOT NULL, défaut now()"
         VARCHAR(500) refusal_message "facultatif"
         BOOLEAN late_cancellation "NOT NULL, défaut false"
+        BIGINT booking_pack_id FK "→ booking_packs.id, facultatif, indexé"
+    }
+
+    booking_packs {
+        BIGSERIAL id PK
+        BIGINT client_id FK "→ users.id"
+        BIGINT creator_id FK "→ users.id"
+        BIGINT offering_id FK "→ offerings.id, ON DELETE SET NULL"
+        TIMESTAMPTZ created_at "NOT NULL, défaut now()"
+    }
+
+    reviewable_bookings {
+        BIGINT booking_id PK, FK "→ bookings.id"
+        BIGINT client_id FK "→ users.id, indexé"
+        BIGINT creator_id FK "→ users.id"
+        TIMESTAMPTZ completed_at "NOT NULL"
+    }
+
+    reviews {
+        BIGSERIAL id PK
+        BIGINT booking_id FK, UK "→ reviewable_bookings.booking_id"
+        SMALLINT rating "NOT NULL, 1 à 5"
+        VARCHAR(1000) comment "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL, défaut now()"
+        TIMESTAMPTZ updated_at "NULL tant que non modifié"
     }
 
     booking_status_history {
@@ -276,6 +304,7 @@ Les demandes de réservation d'un client pour une prestation et un créneau d'un
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` |
 | `refusal_message` | `VARCHAR(500)` | facultatif, renseigné si le créateur refuse la demande avec un message (#31), visible du client (#34) |
 | `late_cancellation` | `BOOLEAN` | `NOT NULL`, défaut `FALSE` ; `TRUE` si le client annule à moins de 48 h du début du créneau (#35), signalé au créateur sur son tableau de bord (#152) |
+| `booking_pack_id` | `BIGINT` | facultatif, `REFERENCES booking_packs (id) ON DELETE SET NULL`, index `idx_bookings_pack` ; renseigné pour chaque créneau d'une réservation en pack (#41), `NULL` pour une réservation simple |
 
 `ON DELETE SET NULL` : supprimer une prestation ou un créneau garde les réservations passées (refusées, annulées, expirées, terminées), avec leur prix figé — c'est pourquoi `offering_id`/`slot_id` restent nullables même si #29 les renseigne toujours à la création. Les deux contraintes sont recréées à chaque démarrage par un `ALTER TABLE … DROP CONSTRAINT IF EXISTS …, ADD CONSTRAINT …`, pour corriger une table créée avant #133.
 
@@ -294,9 +323,45 @@ Le journal des changements de statut (#39) : une ligne par transition réussie, 
 | `new_status` | `VARCHAR(20)` | `NOT NULL` ; mêmes valeurs que `bookings.status` |
 | `changed_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` |
 
+### `booking_packs` — module `bookings`
+
+Une réservation multiple en pack (#41) : plusieurs créneaux de la même prestation, réservés en une seule demande. Chaque créneau reste une ligne de `bookings`, avec son propre statut ; `booking_packs` ne porte que ce qui leur est commun.
+
+| Colonne | Type | Contraintes |
+|---------|------|-------------|
+| `id` | `BIGSERIAL` | clé primaire |
+| `client_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE` |
+| `creator_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE` |
+| `offering_id` | `BIGINT` | `REFERENCES offerings (id) ON DELETE SET NULL` |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` |
+
+### `reviewable_bookings` — module `reputation`
+
+Les réservations terminées qui ouvrent droit à un avis (#45). Le module `reputation` ne lit pas la table `bookings` : il remplit celle-ci lui-même en écoutant l'événement `BookingStatusChanged` de `bookings` (passage à `TERMINEE`), après le commit de la transaction. Une réservation terminée avant l'ajout de cette table n'y figure pas et n'ouvrira donc jamais droit à un avis : choix assumé (revue de #158), car la base en ligne ne contenait aucune réservation au déploiement ; un rattrapage n'est pas prévu.
+
+| Colonne | Type | Contraintes |
+|---------|------|-------------|
+| `booking_id` | `BIGINT` | clé primaire, `REFERENCES bookings (id) ON DELETE CASCADE` ; un même événement reçu deux fois est ignoré (`ON CONFLICT DO NOTHING`) |
+| `client_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE`, index `idx_reviewable_bookings_client` ; seul ce client peut laisser l'avis |
+| `creator_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE` ; le créateur évalué |
+| `completed_at` | `TIMESTAMPTZ` | `NOT NULL` ; passage à Terminée, point de départ des 30 jours pour laisser un avis |
+
+### `reviews` — module `reputation`
+
+Les avis et notes des clients (#45), affichés sur le profil public du créateur sans aucune donnée du client.
+
+| Colonne | Type | Contraintes |
+|---------|------|-------------|
+| `id` | `BIGSERIAL` | clé primaire |
+| `booking_id` | `BIGINT` | `NOT NULL`, `UNIQUE` (un seul avis par prestation terminée), `REFERENCES reviewable_bookings (booking_id) ON DELETE CASCADE` |
+| `rating` | `SMALLINT` | `NOT NULL`, `CHECK (rating BETWEEN 1 AND 5)` |
+| `comment` | `VARCHAR(1000)` | `NOT NULL` ; texte sans espaces de début ni de fin, jamais vide |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` ; doit tomber dans les 30 jours après `completed_at` |
+| `updated_at` | `TIMESTAMPTZ` | `NULL` tant que l'avis n'a pas été modifié ; un avis reste modifiable et supprimable par son auteur après les 30 jours |
+
 ### Suppressions en cascade
 
-Supprimer un compte supprime son profil créateur, puis ses albums, puis leurs médias, ainsi que ses associations de catégories et ses prestations avec leurs options. Supprimer une catégorie supprime seulement ses associations avec les créateurs, et retire la catégorie des prestations qui l'utilisaient. Supprimer une prestation ou un créneau retire la référence des réservations qui les utilisaient (`SET NULL`), sans les supprimer.
+Supprimer un compte supprime son profil créateur, puis ses albums, puis leurs médias, ainsi que ses associations de catégories et ses prestations avec leurs options. Supprimer une catégorie supprime seulement ses associations avec les créateurs, et retire la catégorie des prestations qui l'utilisaient. Supprimer une prestation ou un créneau retire la référence des réservations qui les utilisaient (`SET NULL`), sans les supprimer. Supprimer une réservation supprime son droit à un avis, puis l'avis lui-même.
 
 ---
 
@@ -312,6 +377,4 @@ Elles seront ajoutées à `schema.sql`, puis à ce document, au fil des releases
 
 | Release | Module | Données |
 |---------|--------|---------|
-| v0.3 | `bookings` | Réservations multiples (packs) |
-| v0.3 | `reputation` | Avis et notes |
 | v0.3 – v1.0 | `moderation` | Signalements d'avis et de médias |

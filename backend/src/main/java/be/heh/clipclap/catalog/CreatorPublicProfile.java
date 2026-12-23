@@ -2,11 +2,12 @@ package be.heh.clipclap.catalog;
 
 import be.heh.clipclap.creators.Album;
 import be.heh.clipclap.offerings.Offering;
+import be.heh.clipclap.reputation.CreatorReviews;
 
 import java.util.List;
 
 /**
- * Profil public d'un créateur (wireframe 04), ses albums (#15) et ses prestations (#27). Volontairement sans statut
+ * Profil public d'un créateur (wireframe 04), ses albums (#15), ses prestations (#27) et ses avis (#45). Volontairement sans statut
  * de validation ni motif de refus : ces informations ne regardent que le créateur et l'administrateur.
  */
 public record CreatorPublicProfile(
@@ -18,5 +19,6 @@ public record CreatorPublicProfile(
 		String country,
 		String serviceAreas,
 		List<Album> albums,
-		List<Offering> offerings
+		List<Offering> offerings,
+		CreatorReviews reviews
 ) {}
