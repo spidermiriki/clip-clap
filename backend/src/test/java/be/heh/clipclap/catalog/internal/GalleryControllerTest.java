@@ -322,6 +322,43 @@ class GalleryControllerTest {
 				.jsonPath("$.averageResponseHours").doesNotExist();
 	}
 
+	@Test
+	void getStats_avecDonneesDeReputation_termineesNoteEtDelaiDeReponse() {
+		long creator = insertValidatedCreator("rep@stats.test", "Réputé", false);
+		long client = jdbcClient.sql("INSERT INTO users (email, sub, role) VALUES ('client@stats.test', 'sub-client-stats', 'CLIENT') RETURNING id")
+				.query(Long.class).single();
+		// Deux prestations terminées et évaluées (4 et 5), une demande confirmée en 2 h, une refusée en 4 h
+		for (int[] donnees : new int[][] {{4, 2}, {5, 4}}) {
+			long booking = jdbcClient.sql("""
+					INSERT INTO bookings (client_id, creator_id, total_price, status)
+					VALUES (:client, :creator, 100.00, 'TERMINEE') RETURNING id
+					""")
+					.param("client", client).param("creator", creator)
+					.query(Long.class).single();
+			jdbcClient.sql("""
+					INSERT INTO reviewable_bookings (booking_id, client_id, creator_id, completed_at)
+					VALUES (:b, :client, :creator, now())
+					""")
+					.param("b", booking).param("client", client).param("creator", creator).update();
+			jdbcClient.sql("INSERT INTO reviews (booking_id, rating, comment) VALUES (:b, :r, 'Bien')")
+					.param("b", booking).param("r", donnees[0]).update();
+			jdbcClient.sql("""
+					INSERT INTO booking_responses (booking_id, creator_id, requested_at, responded_at)
+					VALUES (:b, :creator, TIMESTAMPTZ '2027-03-01 10:00Z', TIMESTAMPTZ '2027-03-01 10:00Z' + make_interval(hours => :h))
+					""")
+					.param("b", booking).param("creator", creator).param("h", donnees[1]).update();
+		}
+
+		restTestClient.get().uri("/api/catalog/stats")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.activeCreators").isEqualTo(1)
+				.jsonPath("$.completedBookings").isEqualTo(2)
+				.jsonPath("$.averageRating").isEqualTo(4.5)
+				.jsonPath("$.averageResponseHours").isEqualTo(3.0);
+	}
+
 	private void insertValidatedCreator(String email, String displayName) {
 		insertValidatedCreator(email, displayName, false);
 	}
