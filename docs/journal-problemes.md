@@ -32,6 +32,7 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 | 21 | Mauvaise URL du backend Render | Déploiement | 2026-11-17 |
 | 22 | Variable Vercel nommée `VOTE_API_BASE_URL` au lieu de `VITE_API_BASE_URL` | Déploiement | 2026-11-17 |
 | 23 | PR #150 mergée malgré une demande de changements | Git / revue | 2026-12-05 |
+| 24 | PR #155 mergée avant le tag demandé en revue | Git / revue | 2026-12-13 |
 
 ---
 
@@ -252,6 +253,8 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 
 **Solution.** `App.jsx` appelle `GET /api/users/me` une fois par utilisateur connecté, et les pages attendent la fin de l'appel pour ne pas interroger `creators` avant la création du compte (PR #99, mergée le 12/11 ; tests Vitest). Vérifié à la main sur une base locale vidée de ce compte.
 
+**Complément (décembre 2026).** Le même message est revenu pour un compte dont le rôle était choisi dans Zitadel mais absent du token d'accès : `GET /api/users/me` répondait 200 sans créer le compte, puis les réservations renvoyaient 404 (#146). Corrigé par la PR #147 : à la création du compte, le rôle est lu dans userinfo quand le token ne le porte pas, avec un test de bout en bout jusqu'à la réservation.
+
 **Règle retenue.** Avant de remplacer un appel, vérifier quels effets de bord en dépendaient ; tester aussi le cas « compte existant chez le fournisseur d'identité, base locale vide ».
 
 ---
@@ -316,6 +319,18 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 
 ---
 
+## 24. PR #155 mergée avant le tag demandé en revue
+
+**Description.** La PR #155 (identification de l'utilisateur connecté via `UserApi`, #127) a été mergée par son auteur le 13/12, 45 secondes après l'approbation, sans attendre le tag `v0.2` demandé en revue. La revue approuvait le code, mais demandait de reporter #127 en v0.3 et de ne merger qu'après la livraison, pour ne pas changer six contrôleurs juste avant les tests sur le déploiement. Même schéma que le problème 23 : une condition posée en revue n'a pas été respectée avant le merge.
+
+**Cause.** L'auteur a mergé sa propre PR, contrairement à la règle « chacun merge les PR de l'autre » ; la condition posée en revue n'a donc pas été vue par celui qui mergeait.
+
+**Solution.** La CI de `main` est verte après le merge (`0acbb54`). Plutôt que de poser le tag sur le commit précédent, #155 est intégrée à la v0.2 : label `release:v0.2`, #127 cochée dans le plan de release, et les tests de livraison portent sur `main` avec ce changement.
+
+**Règle retenue.** Seul le relecteur merge. Une revue dont une condition n'est pas encore remplie se poste en « Request changes », et passe en « Approve » une fois la condition remplie.
+
+---
+
 ## Mises à jour du journal
 
 | Date | Modification | Auteur |
@@ -327,4 +342,5 @@ Chaque entrée suit le même plan : **description**, **cause**, **solution**, **
 | 2026-11-12 | Ajout des problèmes 13 à 19 ; complément au problème 10 (service Windows sur le port 8080) | Derouck Arredondo Francisco Homero |
 | 2026-11-16 | Problèmes 17 et 18 mis à jour (test d'inscription, merge de #99) ; ajout du problème 20 (encodage des scripts SQL, #102) | Derouck Arredondo Francisco Homero |
 | 2026-11-17 | Ajout des problèmes 21 (mauvaise URL du backend Render) et 22 (variable Vercel `VOTE_API_BASE_URL`), #116 | Derouck Arredondo Francisco Homero |
-| 2026-12-06 | Ajout du problème 23 (PR #150 mergée malgré une demande de changements) ; problèmes 21 et 22 ajoutés au tableau récapitulatif | Derouck Arredondo Francisco Homero |
+| 2026-12-06 | Ajout du problème 23 (PR #150 mergée malgré une demande de changements) ; problèmes 21 et 22 ajoutés au tableau récapitulatif ; complément au problème 18 (#146, PR #147) | Derouck Arredondo Francisco Homero |
+| 2026-12-13 | Ajout du problème 24 (PR #155 mergée avant le tag demandé en revue) | Derouck Arredondo Francisco Homero |

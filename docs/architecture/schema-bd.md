@@ -1,6 +1,6 @@
 # Schéma physique de la base de données
 
-Projet **Clic & Clap** — version **v0.2** (en cours : prestations)
+Projet **Clic & Clap** — version **v0.2** (prestations, agenda et réservations)
 
 La base est une **PostgreSQL 17** unique, partagée par tous les modules du monolithe. Les tables sont créées au démarrage de l'application par [`schema.sql`](../../backend/src/main/resources/schema.sql) (`spring.sql.init.mode=always`, instructions `CREATE … IF NOT EXISTS`) et lues ou écrites avec `JdbcClient`, en SQL explicite et paramétré.
 
@@ -116,12 +116,14 @@ erDiagram
         NUMERIC total_price "(10,2), prix figé"
         VARCHAR(20) status "NOT NULL, EN_ATTENTE | CONFIRMEE | REFUSEE | ANNULEE | EXPIREE | TERMINEE"
         TIMESTAMPTZ created_at "NOT NULL, défaut now()"
+        VARCHAR(500) refusal_message "facultatif"
+        BOOLEAN late_cancellation "NOT NULL, défaut false"
     }
 
     booking_status_history {
         BIGSERIAL id PK
         BIGINT booking_id FK "→ bookings.id, indexé"
-        BIGINT actor_id FK "→ users.id"
+        BIGINT actor_id FK "→ users.id, NULL si automatique"
         VARCHAR(20) previous_status "NULL à la création"
         VARCHAR(20) new_status "NOT NULL"
         TIMESTAMPTZ changed_at "NOT NULL, défaut now()"
@@ -273,8 +275,11 @@ Les demandes de réservation d'un client pour une prestation et un créneau d'un
 | `status` | `VARCHAR(20)` | `NOT NULL`, défaut `'EN_ATTENTE'`, `CHECK (status IN ('EN_ATTENTE', 'CONFIRMEE', 'REFUSEE', 'ANNULEE', 'EXPIREE', 'TERMINEE'))` |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` |
 | `refusal_message` | `VARCHAR(500)` | facultatif, renseigné si le créateur refuse la demande avec un message (#31), visible du client (#34) |
+| `late_cancellation` | `BOOLEAN` | `NOT NULL`, défaut `FALSE` ; `TRUE` si le client annule à moins de 48 h du début du créneau (#35), signalé au créateur sur son tableau de bord (#152) |
 
 `ON DELETE SET NULL` : supprimer une prestation ou un créneau garde les réservations passées (refusées, annulées, expirées, terminées), avec leur prix figé — c'est pourquoi `offering_id`/`slot_id` restent nullables même si #29 les renseigne toujours à la création. Les deux contraintes sont recréées à chaque démarrage par un `ALTER TABLE … DROP CONSTRAINT IF EXISTS …, ADD CONSTRAINT …`, pour corriger une table créée avant #133.
+
+**Expiration automatique (#36).** Une tâche planifiée du module `bookings` (`BookingExpirationScheduler`, toutes les heures) passe en `EXPIREE` les demandes `EN_ATTENTE` créées depuis plus de 7 jours, ainsi que celles dont le créneau a déjà commencé. Le créneau est alors libéré : l'index `uq_bookings_slot_active` ne porte plus sur cette réservation. Chaque expiration est inscrite dans `booking_status_history` avec un `actor_id` à `NULL`.
 
 ### `booking_status_history` — module `bookings`
 
@@ -284,7 +289,7 @@ Le journal des changements de statut (#39) : une ligne par transition réussie, 
 |---------|------|-------------|
 | `id` | `BIGSERIAL` | clé primaire |
 | `booking_id` | `BIGINT` | `NOT NULL`, `REFERENCES bookings (id) ON DELETE CASCADE`, index `idx_booking_status_history_booking` |
-| `actor_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id)` |
+| `actor_id` | `BIGINT` | facultatif, `REFERENCES users (id)` ; l'utilisateur à l'origine du changement, `NULL` pour une transition automatique (expiration, #36). La contrainte `NOT NULL` d'origine (#39) est retirée à chaque démarrage par `ALTER COLUMN actor_id DROP NOT NULL` |
 | `previous_status` | `VARCHAR(20)` | `NULL` pour la création ; mêmes valeurs que `bookings.status` |
 | `new_status` | `VARCHAR(20)` | `NOT NULL` ; mêmes valeurs que `bookings.status` |
 | `changed_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` |
