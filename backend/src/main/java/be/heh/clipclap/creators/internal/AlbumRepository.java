@@ -84,6 +84,13 @@ class AlbumRepository {
                 .list();
     }
 
+    Optional<Photo> findPhoto(long mediaId) {
+        return jdbc.sql("SELECT id, url, media_type FROM media WHERE id = :mediaId")
+                .param("mediaId", mediaId)
+                .query((rs, rowNum) -> new Photo(rs.getLong("id"), rs.getString("url"), rs.getString("media_type")))
+                .optional();
+    }
+
     void deleteMedia(long mediaId) {
         jdbc.sql("DELETE FROM media WHERE id = :mediaId").param("mediaId", mediaId).update();
     }

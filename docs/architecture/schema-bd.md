@@ -1,6 +1,6 @@
 # Schéma physique de la base de données
 
-Projet **Clic & Clap** — version **v0.3** (en cours : réservation en pack, avis et notes)
+Projet **Clic & Clap** — version **v0.3** (en cours : réservation en pack, avis et notes, signalements)
 
 La base est une **PostgreSQL 17** unique, partagée par tous les modules du monolithe. Les tables sont créées au démarrage de l'application par [`schema.sql`](../../backend/src/main/resources/schema.sql) (`spring.sql.init.mode=always`, instructions `CREATE … IF NOT EXISTS`) et lues ou écrites avec `JdbcClient`, en SQL explicite et paramétré.
 
@@ -31,6 +31,7 @@ erDiagram
     booking_packs |o--o{ bookings : "regroupe"
     bookings ||--o| reviewable_bookings : "terminée"
     reviewable_bookings ||--o| reviews : "évaluée par"
+    users ||--o{ reports : "signale"
 
     users {
         BIGSERIAL id PK
@@ -146,6 +147,15 @@ erDiagram
         VARCHAR(1000) comment "NOT NULL"
         TIMESTAMPTZ created_at "NOT NULL, défaut now()"
         TIMESTAMPTZ updated_at "NULL tant que non modifié"
+    }
+
+    reports {
+        BIGSERIAL id PK
+        BIGINT reporter_id FK "→ users.id"
+        VARCHAR(10) target_type "NOT NULL, MEDIA | REVIEW"
+        BIGINT target_id "NOT NULL, sans clé étrangère"
+        VARCHAR(500) reason "facultatif"
+        TIMESTAMPTZ created_at "NOT NULL, défaut now()"
     }
 
     booking_status_history {
@@ -359,9 +369,24 @@ Les avis et notes des clients (#45), affichés sur le profil public du créateur
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` ; doit tomber dans les 30 jours après `completed_at` |
 | `updated_at` | `TIMESTAMPTZ` | `NULL` tant que l'avis n'a pas été modifié ; un avis reste modifiable et supprimable par son auteur après les 30 jours |
 
+### `reports` — module `moderation`
+
+Les signalements de contenus (#46) : un utilisateur connecté signale un média ou un avis, et le back-office regroupe les signalements par contenu (`GET /api/admin/reports`). Le module `moderation` ne lit ni `media` ni `reviews` : il vérifie que le contenu existe, et en obtient l'aperçu, par l'API publique du module qui le possède.
+
+| Colonne | Type | Contraintes |
+|---------|------|-------------|
+| `id` | `BIGSERIAL` | clé primaire |
+| `reporter_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE` ; jamais affiché dans le back-office |
+| `target_type` | `VARCHAR(10)` | `NOT NULL`, `CHECK (target_type IN ('MEDIA', 'REVIEW'))` |
+| `target_id` | `BIGINT` | `NOT NULL` ; identifiant du média ou de l'avis. Pas de clé étrangère, car la colonne désigne l'une ou l'autre table selon `target_type` ; un contenu supprimé depuis reste listé, sans aperçu |
+| `reason` | `VARCHAR(500)` | facultatif ; motif libre |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` |
+
+Contrainte `UNIQUE (reporter_id, target_type, target_id)` : un utilisateur ne signale qu'une fois le même contenu. Index `idx_reports_target` sur `(target_type, target_id)` pour regrouper les signalements par contenu.
+
 ### Suppressions en cascade
 
-Supprimer un compte supprime son profil créateur, puis ses albums, puis leurs médias, ainsi que ses associations de catégories et ses prestations avec leurs options. Supprimer une catégorie supprime seulement ses associations avec les créateurs, et retire la catégorie des prestations qui l'utilisaient. Supprimer une prestation ou un créneau retire la référence des réservations qui les utilisaient (`SET NULL`), sans les supprimer. Supprimer une réservation supprime son droit à un avis, puis l'avis lui-même.
+Supprimer un compte supprime son profil créateur, puis ses albums, puis leurs médias, ainsi que ses associations de catégories, ses prestations avec leurs options et ses signalements. Supprimer une catégorie supprime seulement ses associations avec les créateurs, et retire la catégorie des prestations qui l'utilisaient. Supprimer une prestation ou un créneau retire la référence des réservations qui les utilisaient (`SET NULL`), sans les supprimer. Supprimer une réservation supprime son droit à un avis, puis l'avis lui-même.
 
 ---
 
@@ -373,8 +398,4 @@ Supprimer un compte supprime son profil créateur, puis ses albums, puis leurs m
 
 ## Tables prévues dans les prochaines releases
 
-Elles seront ajoutées à `schema.sql`, puis à ce document, au fil des releases :
-
-| Release | Module | Données |
-|---------|--------|---------|
-| v0.3 – v1.0 | `moderation` | Signalements d'avis et de médias |
+Aucune pour le moment : les tables prévues jusqu'à la v0.3 (packs, avis et notes, signalements) sont toutes décrites ci-dessus.

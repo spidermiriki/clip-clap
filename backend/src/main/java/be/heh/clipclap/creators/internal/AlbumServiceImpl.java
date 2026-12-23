@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 class AlbumServiceImpl implements AlbumService {
@@ -30,6 +31,11 @@ class AlbumServiceImpl implements AlbumService {
     @Override
     public List<Album> findAlbumsOf(long creatorId) {
         return albums.findByCreator(creatorId);
+    }
+
+    @Override
+    public Optional<Photo> findMedia(long mediaId) {
+        return albums.findPhoto(mediaId);
     }
 
     List<Album> listMine(long userId) {
