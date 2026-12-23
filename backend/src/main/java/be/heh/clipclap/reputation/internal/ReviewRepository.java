@@ -114,6 +114,20 @@ class ReviewRepository {
                 .update() == 1;
     }
 
+    long countCompleted() {
+        return jdbc.sql("SELECT COUNT(*) FROM reviewable_bookings").query(Long.class).single();
+    }
+
+    /** {@code null} sans aucun avis. */
+    Double averageRating() {
+        return jdbc.sql("SELECT AVG(rating) FROM reviews")
+                .query((rs, n) -> {
+                    double moyenne = rs.getDouble(1);
+                    return rs.wasNull() ? null : moyenne;
+                })
+                .list().get(0);
+    }
+
     Optional<Review> findById(long reviewId) {
         return jdbc.sql(SELECT_REVIEW + " WHERE r.id = :id")
                 .param("id", reviewId)

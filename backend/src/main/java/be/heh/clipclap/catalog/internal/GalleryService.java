@@ -8,6 +8,7 @@ import be.heh.clipclap.creators.AlbumService;
 import be.heh.clipclap.creators.CreatorProfileService;
 import be.heh.clipclap.creators.CreatorSearchCriteria;
 import be.heh.clipclap.offerings.OfferingApi;
+import be.heh.clipclap.reputation.GlobalStats;
 import be.heh.clipclap.reputation.ReputationApi;
 import be.heh.clipclap.users.UserApi;
 import org.springframework.stereotype.Service;
@@ -48,13 +49,15 @@ class GalleryService {
 	/**
 	 * Chiffres clés de l'accueil (#76). Les créateurs actifs sont comptés avec le filtre de la
 	 * galerie (validés, sans les suspendus) : les deux nombres concordent toujours. Les prestations
-	 * terminées, la note moyenne et le délai de réponse viendront de reputation (#45).
+	 * terminées, la note moyenne et le délai de réponse viennent de reputation (#163).
 	 */
 	CatalogStats findStats() {
 		long actifs = creatorProfileService
 				.findAllValidated(0, 1, userApi.findAllSuspendedIds(), CreatorSearchCriteria.AUCUN)
 				.totalElements();
-		return new CatalogStats(actifs, null, null, null);
+		GlobalStats reputation = reputationApi.findGlobalStats();
+		return new CatalogStats(actifs, reputation.completedBookings(), reputation.averageRating(),
+				reputation.averageResponseHours());
 	}
 
 	/** Profil public (#17), albums (#15) et prestations (#27) : mêmes règles de visibilité que la galerie (validé, non suspendu). */

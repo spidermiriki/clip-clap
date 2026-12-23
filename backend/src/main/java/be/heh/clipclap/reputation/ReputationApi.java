@@ -12,4 +12,10 @@ public interface ReputationApi {
      * @return ses avis ; une liste vide et une moyenne {@code null} s'il n'en a aucun
      */
     CreatorReviews findCreatorReviews(long creatorId);
+
+    /**
+     * Chiffres globaux affichés sur l'accueil (#163) : prestations terminées, note moyenne et délai
+     * moyen de réponse des créateurs, calculés sur les données de reputation.
+     */
+    GlobalStats findGlobalStats();
 }
