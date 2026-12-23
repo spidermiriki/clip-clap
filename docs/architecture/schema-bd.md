@@ -198,6 +198,8 @@ Les types de prestation utilisés par les filtres de la galerie (mariage, sport,
 | `id` | `SERIAL` | clé primaire |
 | `name` | `VARCHAR(100)` | `NOT NULL`, `UNIQUE` |
 
+Index unique `uq_categories_name_lower` sur `lower(name)` (#50) : « mariage » est refusé si « Mariage » existe. L'administrateur crée, renomme et supprime les catégories depuis le back-office (`/api/admin/categories`). Supprimer une catégorie utilisée est permis : `ON DELETE CASCADE` la retire des créateurs (`creator_categories`) et `ON DELETE SET NULL` des prestations (`offerings.category_id`).
+
 ### `creator_profiles` — module `creators`
 
 Le profil d'un utilisateur au rôle `CREATOR`. La clé primaire est aussi la clé étrangère vers `users` : un compte a au plus un profil créateur.
@@ -392,7 +394,7 @@ Supprimer un compte supprime son profil créateur, puis ses albums, puis leurs m
 
 ## Données de départ
 
-[`data.sql`](../../backend/src/main/resources/data.sql) insère 6 catégories au démarrage (`ON CONFLICT (name) DO NOTHING`, donc sans doublon) : Mariage, Événementiel, Sport, Produit, Clip, Portrait.
+[`data.sql`](../../backend/src/main/resources/data.sql) insère 6 catégories au démarrage, seulement si la table `categories` est vide (#50) : une catégorie supprimée ou renommée par l'administrateur ne réapparaît pas au redémarrage. Mariage, Événementiel, Sport, Produit, Clip, Portrait.
 
 ---
 
