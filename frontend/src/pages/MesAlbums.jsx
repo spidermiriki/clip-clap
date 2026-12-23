@@ -15,13 +15,15 @@ export default function MesAlbums() {
   const [albums, setAlbums] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [loading, setLoading] = useState(true)
-  // Erreur et « pas de profil » rangés avec le jeton qui les a produits : un nouveau jeton les
-  // efface au rendu, sans remise à zéro dans l'effet de chargement (#138)
-  const [erreurPour, setErreurPour] = useState(null)
+  // Erreur de chargement et « pas de profil » rangés avec le jeton qui les a produits : un nouveau
+  // jeton les efface au rendu, sans remise à zéro dans l'effet de chargement (#138)
+  const [erreurChargementPour, setErreurChargementPour] = useState(null)
   const [sansProfilPour, setSansProfilPour] = useState(null)
-  const error = erreurPour?.token === token ? erreurPour.message : null
+  const erreurChargement = erreurChargementPour?.token === token ? erreurChargementPour.message : null
   const sansProfil = sansProfilPour?.token === token
-  const setError = (message) => setErreurPour(message == null ? null : { token, message })
+  // Erreurs d'action dans un état simple : un jeton renouvelé pendant l'action ne les masque pas
+  // (revue de #161)
+  const [error, setError] = useState(null)
   const [nouveauNom, setNouveauNom] = useState('')
   const [renommage, setRenommage] = useState(null)
   const [envoi, setEnvoi] = useState(null)
@@ -39,9 +41,9 @@ export default function MesAlbums() {
       })
       .catch((err) => {
         if (ignore) return
-        // Setters stables (et non les raccourcis recréés à chaque rendu) : l'effet ne dépend que du jeton
+        // Setters stables uniquement : l'effet ne dépend que du jeton
         if (err?.status === 404) setSansProfilPour({ token })
-        else setErreurPour({ token, message: err?.message ?? 'Impossible de charger vos albums.' })
+        else setErreurChargementPour({ token, message: err?.message ?? 'Impossible de charger vos albums.' })
       })
       .finally(() => {
         if (!ignore) setLoading(false)
@@ -148,6 +150,7 @@ export default function MesAlbums() {
   return (
     <main className={styles.container}>
       <h1>Mes albums</h1>
+      {erreurChargement && <p role="alert" className={styles.error}>{erreurChargement}</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
 
       <div className={styles.layout}>

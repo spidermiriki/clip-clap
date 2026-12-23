@@ -225,4 +225,22 @@ describe('MesAlbums (#15)', () => {
     expect(screen.queryByText('Ancienne réponse')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Portraits' })).toBeInTheDocument()
   })
+
+  it("affiche l'erreur d'un envoi même si le jeton est renouvelé pendant l'envoi (revue de #161)", async () => {
+    vi.mocked(listMyAlbums).mockResolvedValue([{ id: 3, name: 'Portraits', photos: [] }])
+    let refuser
+    vi.mocked(uploadPhoto).mockReturnValue(new Promise((_, reject) => { refuser = reject }))
+    const { container, rerender } = renderPage()
+    await screen.findByRole('heading', { name: 'Portraits' })
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [new File(['v'], 'clip.mp4', { type: 'video/mp4' })] },
+    })
+
+    auth.token = 'jeton-renouvele'
+    rerender(page())
+    await vi.waitFor(() => expect(listMyAlbums).toHaveBeenCalledWith('jeton-renouvele'))
+    await act(async () => refuser({ status: 413, message: 'Fichier trop volumineux.' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Fichier trop volumineux.')
+  })
 })

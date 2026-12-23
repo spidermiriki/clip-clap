@@ -29,13 +29,15 @@ export default function MesDisponibilites() {
   const [slots, setSlots] = useState([])
   const [reglages, setReglages] = useState({ minNoticeHours: '0', bufferMinutes: '0' })
   const [loading, setLoading] = useState(true)
-  // Erreur et « pas de profil » rangés avec le jeton qui les a produits : un nouveau jeton les
-  // efface au rendu, sans remise à zéro dans l'effet de chargement (#138)
-  const [erreurPour, setErreurPour] = useState(null)
+  // Erreur de chargement et « pas de profil » rangés avec le jeton qui les a produits : un nouveau
+  // jeton les efface au rendu, sans remise à zéro dans l'effet de chargement (#138)
+  const [erreurChargementPour, setErreurChargementPour] = useState(null)
   const [sansProfilPour, setSansProfilPour] = useState(null)
-  const error = erreurPour?.token === token ? erreurPour.message : null
+  const erreurChargement = erreurChargementPour?.token === token ? erreurChargementPour.message : null
   const sansProfil = sansProfilPour?.token === token
-  const setError = (message) => setErreurPour(message == null ? null : { token, message })
+  // Erreurs d'action dans un état simple : un jeton renouvelé pendant l'action ne les masque pas
+  // (revue de #161)
+  const [error, setError] = useState(null)
   const [message, setMessage] = useState(null)
   const [creneau, setCreneau] = useState({ date: '', debut: '', fin: '' })
   const [envoi, setEnvoi] = useState(false)
@@ -53,9 +55,9 @@ export default function MesDisponibilites() {
       })
       .catch((err) => {
         if (ignore) return
-        // Setters stables (et non les raccourcis recréés à chaque rendu) : l'effet ne dépend que du jeton
+        // Setters stables uniquement : l'effet ne dépend que du jeton
         if (err?.status === 404) setSansProfilPour({ token })
-        else setErreurPour({ token, message: err?.message ?? 'Impossible de charger vos disponibilités.' })
+        else setErreurChargementPour({ token, message: err?.message ?? 'Impossible de charger vos disponibilités.' })
       })
       .finally(() => {
         if (!ignore) setLoading(false)
@@ -126,6 +128,7 @@ export default function MesDisponibilites() {
     <main className={styles.container}>
       <h1>Mes disponibilités</h1>
       <p className={styles.aide}>Heures de Bruxelles. Les clients ne voient que les créneaux qui respectent votre préavis et votre marge.</p>
+      {erreurChargement && <p role="alert" className={styles.error}>{erreurChargement}</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {message && <p role="status">{message}</p>}
 

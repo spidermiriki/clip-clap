@@ -199,4 +199,20 @@ describe('MesPrestations (#27)', () => {
     expect(screen.queryByText('Ancienne réponse')).not.toBeInTheDocument()
     expect(screen.getByText('Reportage mariage')).toBeInTheDocument()
   })
+
+  it("affiche l'erreur d'une action même si le jeton est renouvelé pendant l'action (revue de #161)", async () => {
+    vi.mocked(listMyOfferings).mockResolvedValue([MARIAGE])
+    let refuser
+    vi.mocked(deleteOffering).mockReturnValue(new Promise((_, reject) => { refuser = reject }))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { rerender } = renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer Reportage mariage' }))
+
+    auth.token = 'jeton-renouvele'
+    rerender(page())
+    await vi.waitFor(() => expect(listMyOfferings).toHaveBeenCalledWith('jeton-renouvele'))
+    await act(async () => refuser({ status: 409, message: 'Cette prestation est liée à une réservation.' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cette prestation est liée à une réservation.')
+  })
 })
