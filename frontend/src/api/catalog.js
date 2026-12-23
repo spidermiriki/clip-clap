@@ -139,6 +139,7 @@ async function mockGetCreatorProfile(userId) {
     bio: `${creator.displayName} photographie mariages, événements et portraits.`,
     serviceAreas: `${creator.city} et environs`,
     offerings: [],
+    badges: ['NOUVEAU'],
   }
 }
 
