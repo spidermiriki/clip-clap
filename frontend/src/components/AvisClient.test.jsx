@@ -104,6 +104,21 @@ describe('AvisClient (#45, wireframe 09)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Un avis a déjà été laissé pour la réservation 21.')
   })
 
+  it("garde le formulaire et son texte si l'envoi puis le rechargement échouent (revue de #158)", async () => {
+    vi.mocked(createReview).mockRejectedValue({ message: 'Erreur réseau' })
+    render(<AvisClient reservations={RESERVATIONS} token="jeton" />)
+    await screen.findByRole('heading', { name: 'Laisser un avis' })
+    vi.mocked(getMyReviews).mockRejectedValue({ message: 'Impossible de charger vos avis.' })
+
+    fireEvent.change(within(section('Laisser un avis')).getByLabelText('Votre avis'), { target: { value: 'Mon long avis' } })
+    fireEvent.click(within(section('Laisser un avis')).getByRole('button', { name: "Publier l'avis" }))
+
+    await vi.waitFor(() => expect(getMyReviews).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('Impossible de charger vos avis.')).toBeInTheDocument()
+    expect(screen.getByText('Erreur réseau')).toBeInTheDocument()
+    expect(within(section('Laisser un avis')).getByLabelText('Votre avis')).toHaveValue('Mon long avis')
+  })
+
   it('sans avis ni prestation à évaluer', async () => {
     vi.mocked(getMyReviews).mockResolvedValue({ reviews: [], reviewable: [] })
     render(<AvisClient reservations={[]} token="jeton" />)

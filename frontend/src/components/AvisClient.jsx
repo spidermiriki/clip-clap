@@ -70,7 +70,14 @@ export default function AvisClient({ reservations, token }) {
         if (!ignore) setChargement({ donnees, erreur: null })
       })
       .catch((err) => {
-        if (!ignore) setChargement({ donnees: null, erreur: err?.message ?? 'Impossible de charger vos avis.' })
+        // La liste précédente reste affichée : un rechargement raté après un envoi raté ne démonte pas
+        // le formulaire, et le texte du client n'est pas perdu (revue de #158)
+        if (!ignore) {
+          setChargement((precedent) => ({
+            donnees: precedent.donnees,
+            erreur: err?.message ?? 'Impossible de charger vos avis.',
+          }))
+        }
       })
     return () => {
       ignore = true
