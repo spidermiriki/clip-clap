@@ -28,6 +28,7 @@ erDiagram
     offerings |o--o{ bookings : "réservée"
     availability_slots |o--o{ bookings : "occupé par"
     bookings ||--o{ booking_status_history : "trace"
+    users ||--o{ reports : "signale"
 
     users {
         BIGSERIAL id PK
@@ -127,6 +128,15 @@ erDiagram
         VARCHAR(20) previous_status "NULL à la création"
         VARCHAR(20) new_status "NOT NULL"
         TIMESTAMPTZ changed_at "NOT NULL, défaut now()"
+    }
+
+    reports {
+        BIGSERIAL id PK
+        BIGINT reporter_id FK "→ users.id"
+        VARCHAR(10) target_type "NOT NULL, MEDIA | REVIEW"
+        BIGINT target_id "NOT NULL, sans clé étrangère"
+        VARCHAR(500) reason "facultatif"
+        TIMESTAMPTZ created_at "NOT NULL, défaut now()"
     }
 ```
 
@@ -294,9 +304,24 @@ Le journal des changements de statut (#39) : une ligne par transition réussie, 
 | `new_status` | `VARCHAR(20)` | `NOT NULL` ; mêmes valeurs que `bookings.status` |
 | `changed_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` |
 
+### `reports` — module `moderation`
+
+Les signalements de contenus (#46) : un utilisateur connecté signale un média ou un avis, et le back-office regroupe les signalements par contenu (`GET /api/admin/reports`). Le module `moderation` ne lit ni `media` ni `reviews` : il vérifie que le contenu existe, et en obtient l'aperçu, par l'API publique du module qui le possède.
+
+| Colonne | Type | Contraintes |
+|---------|------|-------------|
+| `id` | `BIGSERIAL` | clé primaire |
+| `reporter_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE` ; jamais affiché dans le back-office |
+| `target_type` | `VARCHAR(10)` | `NOT NULL`, `CHECK (target_type IN ('MEDIA', 'REVIEW'))` |
+| `target_id` | `BIGINT` | `NOT NULL` ; identifiant du média ou de l'avis. Pas de clé étrangère, car la colonne désigne l'une ou l'autre table selon `target_type` ; un contenu supprimé depuis reste listé, sans aperçu |
+| `reason` | `VARCHAR(500)` | facultatif ; motif libre |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` |
+
+Contrainte `UNIQUE (reporter_id, target_type, target_id)` : un utilisateur ne signale qu'une fois le même contenu. Index `idx_reports_target` sur `(target_type, target_id)` pour regrouper les signalements par contenu.
+
 ### Suppressions en cascade
 
-Supprimer un compte supprime son profil créateur, puis ses albums, puis leurs médias, ainsi que ses associations de catégories et ses prestations avec leurs options. Supprimer une catégorie supprime seulement ses associations avec les créateurs, et retire la catégorie des prestations qui l'utilisaient. Supprimer une prestation ou un créneau retire la référence des réservations qui les utilisaient (`SET NULL`), sans les supprimer.
+Supprimer un compte supprime son profil créateur, puis ses albums, puis leurs médias, ainsi que ses associations de catégories, ses prestations avec leurs options et ses signalements. Supprimer une catégorie supprime seulement ses associations avec les créateurs, et retire la catégorie des prestations qui l'utilisaient. Supprimer une prestation ou un créneau retire la référence des réservations qui les utilisaient (`SET NULL`), sans les supprimer.
 
 ---
 
@@ -314,4 +339,3 @@ Elles seront ajoutées à `schema.sql`, puis à ce document, au fil des releases
 |---------|--------|---------|
 | v0.3 | `bookings` | Réservations multiples (packs) |
 | v0.3 | `reputation` | Avis et notes |
-| v0.3 – v1.0 | `moderation` | Signalements d'avis et de médias |
