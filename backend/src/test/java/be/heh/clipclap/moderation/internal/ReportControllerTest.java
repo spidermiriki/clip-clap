@@ -101,6 +101,37 @@ class ReportControllerTest {
                 .expectStatus().isCreated();
     }
 
+    // ── Signaler un avis (scénario 32) ──────────────────────────────────────
+
+    @Test
+    @WithMockUser(username = CLIENT)
+    void signalerUnAvis_estEnregistre() {
+        insertUser("client@reports.test", CLIENT, "CLIENT");
+        long avis = insertReview("sub-creator-r1", "sub-auteur-r1", "Arnaque, ne réservez pas");
+
+        client.post().uri("/api/reports")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"targetType\":\"REVIEW\",\"targetId\":" + avis + ",\"reason\":\"Propos diffamatoires\"}")
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody()
+                .jsonPath("$.targetType").isEqualTo("REVIEW")
+                .jsonPath("$.targetId").isEqualTo(avis)
+                .jsonPath("$.reason").isEqualTo("Propos diffamatoires");
+    }
+
+    @Test
+    @WithMockUser(username = CLIENT)
+    void signalerUnAvisInconnu_repond404() {
+        insertUser("client@reports.test", CLIENT, "CLIENT");
+
+        client.post().uri("/api/reports")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"targetType\":\"REVIEW\",\"targetId\":999999}")
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
     @Test
     @WithMockUser(username = CLIENT)
     void signalerUnContenuInconnu_repond404() {
@@ -173,6 +204,25 @@ class ReportControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
+    void backOffice_afficheLeTexteDUnAvisSignale() {
+        long c1 = insertUser("c1@reports.test", "sub-c1-avis", "CLIENT");
+        long avis = insertReview("sub-creator-bo3", "sub-auteur-bo3", "Photographe désagréable");
+        service.signaler(c1, new ReportCommand("REVIEW", avis, "Faux avis"));
+
+        client.get().uri("/api/admin/reports")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(1)
+                .jsonPath("$[0].targetType").isEqualTo("REVIEW")
+                .jsonPath("$[0].targetId").isEqualTo(avis)
+                .jsonPath("$[0].preview").isEqualTo("Photographe désagréable")
+                .jsonPath("$[0].mediaType").doesNotExist()
+                .jsonPath("$[0].reasons[0]").isEqualTo("Faux avis");
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
     void backOffice_contenuSupprimeDepuis_apercuNul() {
         long c1 = insertUser("c1@reports.test", "sub-c1-sup", "CLIENT");
         long media = insertMedia("sub-creator-sup", "https://res.cloudinary.com/demo/sup.jpg", "PHOTO");
@@ -211,6 +261,27 @@ class ReportControllerTest {
                 VALUES (:a, :url, 'clicclap/test', :type) RETURNING id
                 """)
                 .param("a", album).param("url", url).param("type", mediaType)
+                .query(Long.class).single();
+    }
+
+    /** Un avis publié sur une prestation terminée, inséré directement (données de test). */
+    private long insertReview(String creatorSub, String auteurSub, String texte) {
+        long creator = insertUser(creatorSub.replace("sub-", "") + "@reports.test", creatorSub, "CREATOR");
+        long auteur = insertUser(auteurSub.replace("sub-", "") + "@reports.test", auteurSub, "CLIENT");
+        long booking = jdbc.sql("""
+                INSERT INTO bookings (client_id, creator_id, total_price, status)
+                VALUES (:client, :creator, 100.00, 'TERMINEE') RETURNING id
+                """)
+                .param("client", auteur).param("creator", creator)
+                .query(Long.class).single();
+        jdbc.sql("""
+                INSERT INTO reviewable_bookings (booking_id, client_id, creator_id, completed_at)
+                VALUES (:b, :client, :creator, now())
+                """)
+                .param("b", booking).param("client", auteur).param("creator", creator)
+                .update();
+        return jdbc.sql("INSERT INTO reviews (booking_id, rating, comment) VALUES (:b, 2, :t) RETURNING id")
+                .param("b", booking).param("t", texte)
                 .query(Long.class).single();
     }
 
