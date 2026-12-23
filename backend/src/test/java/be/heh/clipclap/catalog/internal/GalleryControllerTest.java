@@ -144,7 +144,10 @@ class GalleryControllerTest {
 				.jsonPath("$.country").isEqualTo("Belgique")
 				.jsonPath("$.serviceAreas").isEqualTo("Hainaut")
 				.jsonPath("$.validationStatus").doesNotExist()
-				.jsonPath("$.rejectionReason").doesNotExist();
+				.jsonPath("$.rejectionReason").doesNotExist()
+				// Badges (#51) : aucune prestation terminée, donc seulement « Nouveau »
+				.jsonPath("$.badges.length()").isEqualTo(1)
+				.jsonPath("$.badges[0]").isEqualTo("NOUVEAU");
 	}
 
 	@Test
