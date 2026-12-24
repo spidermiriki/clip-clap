@@ -34,9 +34,9 @@
   font-size: 14px;
 }
 
-/* Barre de navigation : un clap de cinéma, avec ses bandes en haut. Noire dans les deux thèmes. */
+/* Barre de navigation : un clap de cinéma, avec ses bandes en haut. Carbone dans les deux thèmes. */
 .app-nav {
-  background: var(--noir);
+  background: var(--carbone);
   color: var(--blanc);
 }
 
@@ -44,8 +44,8 @@
   content: '';
   display: block;
   height: 14px;
-  background: repeating-linear-gradient(115deg, var(--blanc) 0 28px, var(--noir) 28px 56px);
-  border-bottom: 1px solid #444;
+  background: repeating-linear-gradient(115deg, var(--mandarine) 0 28px, var(--carbone) 28px 56px, var(--bleu) 56px 84px, var(--carbone) 84px 112px);
+  border-bottom: 1px solid #3c4148;
 }
 
 .app-nav__barre {
@@ -67,7 +67,7 @@
 }
 
 .app-nav__marque span {
-  color: var(--or);
+  color: var(--mandarine);
 }
 
 .app-nav__menu {
@@ -94,12 +94,12 @@
 
 .app-nav__menu a:hover,
 .app-nav button.link:hover {
-  color: var(--or);
+  color: var(--mandarine);
 }
 
 /* Page courante : posé par NavLink */
 .app-nav__menu a[aria-current='page'] {
-  border-bottom-color: var(--or);
+  border-bottom-color: var(--mandarine);
 }
 
 .app-nav__compte {
@@ -115,7 +115,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #b8b8b8;
+  color: #b9bec6;
   font-size: 0.9rem;
 }
 
@@ -123,14 +123,14 @@
   padding: 0.4rem 1rem;
   border: none;
   border-radius: 4px;
-  background: var(--or);
-  color: var(--noir);
+  background: var(--mandarine);
+  color: var(--carbone);
   font-weight: 600;
 }
 
 .app-nav__menu a.app-nav__inscription:hover {
   background: var(--blanc);
-  color: var(--noir);
+  color: var(--carbone);
 }
 
 .app-nav__bouton {
@@ -166,7 +166,7 @@
   .app-nav__compte {
     margin: 0.5rem 0 0;
     padding-top: 0.75rem;
-    border-top: 1px solid #444;
+    border-top: 1px solid #3c4148;
     width: 100%;
     flex-wrap: wrap;
   }
@@ -211,7 +211,7 @@
 }
 
 .role-card--selected {
-  border-color: var(--accent);
+  border-color: var(--choisi);
   background: var(--accent-soft);
   color: var(--text-h);
 }

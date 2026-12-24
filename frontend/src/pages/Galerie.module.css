@@ -103,7 +103,7 @@
   aspect-ratio: 4 / 3;
   margin-bottom: 0.6rem;
   overflow: hidden;
-  background: var(--noir);
+  background: var(--carbone);
   border: 1px solid var(--border);
   display: flex;
   align-items: center;

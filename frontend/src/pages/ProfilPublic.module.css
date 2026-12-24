@@ -29,7 +29,7 @@
   height: 112px;
   border-radius: 4px;
   overflow: hidden;
-  background: var(--noir);
+  background: var(--carbone);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,7 +105,7 @@ section p {
   display: inline-block;
   padding: 0.5rem 1.1rem;
   border-radius: 6px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--choisi);
   color: var(--accent-text);
   font-weight: 600;
   text-decoration: none;

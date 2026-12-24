@@ -1,26 +1,29 @@
-/* Charte Clic & Clap : noir, blanc et or. Une couleur se change ici, jamais dans les pages.
-   L'or remplit les boutons, toujours avec un texte noir ; en texte sur fond blanc, il n'est lisible
-   que dans sa version foncée (--accent-text). */
+/* Charte Clic & Clap : noir carbone, orange mandarine et bleu royal. Une couleur se change ici,
+   jamais dans les pages. L'orange remplit les boutons d'action, toujours avec un texte carbone ;
+   le bleu marque les liens, le focus et ce qui est choisi. */
 :root {
-  --noir: #000;
+  --carbone: #17191c;
   --blanc: #fff;
-  --or: #d4a72c;
+  --mandarine: #ff8a1f;
+  --bleu: #4169e1;
 
-  --text: #555;
-  --text-h: var(--noir);
+  --text: #50555c;
+  --text-h: var(--carbone);
   --bg: var(--blanc);
-  --border: #d6d6d6;
-  --accent: var(--or);
-  --on-accent: var(--noir);
-  --accent-text: #7a5a00;
-  --accent-soft: #fbf4dc;
+  --border: #d3d6db;
+  --accent: var(--mandarine);
+  --on-accent: var(--carbone);
+  --accent-text: #3457c9;
+  --accent-soft: #e9eefc;
+  --choisi: var(--bleu);
+  --on-choisi: var(--blanc);
 
   --sans: 'Barlow', 'Segoe UI', sans-serif;
   --heading: 'Barlow Condensed', 'Barlow', sans-serif;
 
   font: 18px/150% var(--sans);
   color-scheme: light dark;
-  accent-color: var(--accent);
+  accent-color: var(--choisi);
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -35,12 +38,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #b8b8b8;
+    --text: #b9bec6;
     --text-h: var(--blanc);
-    --bg: var(--noir);
-    --border: #3d3d3d;
-    --accent-text: #e6c25a;
-    --accent-soft: #2b2208;
+    --bg: var(--carbone);
+    --border: #3c4148;
+    --accent-text: #94abff;
+    --accent-soft: #202a4a;
   }
 }
 
@@ -83,7 +86,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--choisi);
   outline-offset: 2px;
 }
 

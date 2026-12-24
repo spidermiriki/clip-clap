@@ -53,10 +53,10 @@
   background: none;
 }
 
-.creneauChoisi {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
+.creneaux .creneauChoisi {
+  background: var(--choisi);
+  color: var(--on-choisi);
+  border-color: var(--choisi);
 }
 
 .options {
