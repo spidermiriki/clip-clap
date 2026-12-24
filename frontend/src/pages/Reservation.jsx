@@ -134,7 +134,7 @@ export default function Reservation() {
     return (
       <main className={styles.container}>
         <h1>Réserver chez {profile.displayName}</h1>
-        <p className={styles.statut}>Statut : En attente</p>
+        <p className="statut" data-statut="EN_ATTENTE">Statut : En attente</p>
         <p>Votre demande a été envoyée à {profile.displayName}. Vous serez informé·e dès qu&apos;elle sera traitée.</p>
         <LienRetour to={`/createurs/${userId}`}>Retour au profil</LienRetour>
       </main>

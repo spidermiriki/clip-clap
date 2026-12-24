@@ -1,22 +1,48 @@
 .container {
-  max-width: 1100px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
+  padding: 0 1.25rem 4rem;
+  box-sizing: border-box;
+}
+
+/* Bandeau d'accueil : prolonge la barre de navigation, carbone dans les deux thèmes */
+.bandeau {
+  background: var(--carbone);
+  color: #b9bec6;
+}
+
+.bandeauContenu {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 5.5rem;
+  box-sizing: border-box;
+}
+
+.bandeau h1 {
+  margin: 0;
+  color: var(--blanc);
+  font-size: clamp(2.75rem, 7vw, 5rem);
+  font-weight: 700;
+  line-height: 1;
 }
 
 .accroche {
-  color: var(--text);
-  margin: 0.25rem 0 0;
+  margin: 0.75rem 0 0;
+  font-size: 1.2rem;
 }
 
 /* Filtres (wireframe 01) --------------------------------------------------- */
 
 .filtres {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 0.75rem 1rem;
   align-items: end;
-  margin-top: 1.25rem;
+  margin-top: -3.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
 }
 
 .filtres label {
@@ -53,13 +79,19 @@
   cursor: pointer;
 }
 
+@media (max-width: 620px) {
+  .filtres button {
+    grid-column: 1 / -1;
+  }
+}
+
 .empty {
   color: var(--text);
   margin-top: 2rem;
 }
 
 .error {
-  color: #dc2626;
+  color: var(--erreur);
   font-size: 0.9rem;
   margin: 0;
 }
@@ -86,11 +118,11 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(200px, 42%), 1fr));
-  gap: 1.75rem 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 42%), 1fr));
+  gap: 2rem 1.5rem;
   list-style: none;
   padding: 0;
-  margin: 2rem 0 0;
+  margin: 2.5rem 0 0;
 }
 
 .card {
@@ -103,8 +135,8 @@
   aspect-ratio: 4 / 3;
   margin-bottom: 0.6rem;
   overflow: hidden;
-  background: var(--carbone);
-  border: 1px solid var(--border);
+  background: var(--vignette);
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -131,7 +163,7 @@
 }
 
 .name {
-  font: 600 1.25rem/1.2 var(--heading);
+  font: 600 1.4rem/1.2 var(--heading);
   color: var(--text-h);
   margin: 0;
 }
@@ -149,23 +181,7 @@
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  margin-top: 2rem;
-}
-
-.pagination button {
-  padding: 0.4rem 1.1rem;
-  background: var(--accent);
-  color: var(--on-accent);
-  border: none;
-  border-radius: 6px;
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-.pagination button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+  margin-top: 3rem;
 }
 
 .pagination span {

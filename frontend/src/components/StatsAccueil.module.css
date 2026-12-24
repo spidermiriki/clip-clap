@@ -1,14 +1,15 @@
+/* Affiché sur le bandeau carbone de la galerie : couleurs fixes, quel que soit le thème */
 .stats {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  gap: 1rem 2.5rem;
   padding: 0;
-  margin: 0.75rem 0 0;
-  color: var(--text);
+  margin: 1.75rem 0 0;
 }
 
 .stats strong {
-  color: var(--text-h);
-  font-size: 1.1rem;
+  display: block;
+  color: var(--blanc);
+  font: 700 2.25rem/1.1 var(--heading);
 }

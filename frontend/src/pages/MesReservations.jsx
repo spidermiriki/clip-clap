@@ -100,9 +100,9 @@ export default function MesReservations() {
                     )}
                   </div>
                   <div className={styles.actions}>
-                    <span className={styles.statut}>{STATUTS_RESERVATION[booking.status] ?? booking.status}</span>
+                    <span className="statut" data-statut={booking.status}>{STATUTS_RESERVATION[booking.status] ?? booking.status}</span>
                     {(booking.status === 'EN_ATTENTE' || booking.status === 'CONFIRMEE') && (
-                      <button type="button" disabled={enCours !== null} onClick={() => annuler(booking.id)}>
+                      <button type="button" className="bouton-danger" disabled={enCours !== null} onClick={() => annuler(booking.id)}>
                         Annuler
                       </button>
                     )}

@@ -1,10 +1,14 @@
 .container {
-  max-width: 600px;
+  max-width: 700px;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
+  padding: 2rem 1.25rem 4rem;
 }
 
 .form {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -27,9 +31,9 @@
   width: 100%;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: 6px;
   font: inherit;
-  background: var(--bg);
   color: var(--text-h);
   box-sizing: border-box;
 }
@@ -41,13 +45,13 @@
 }
 
 .error {
-  color: #dc2626;
+  color: var(--erreur);
   font-size: 0.9rem;
   margin: 0;
 }
 
 .success {
-  color: #16a34a;
+  color: var(--succes);
   font-size: 0.9rem;
   margin: 0;
 }
@@ -60,7 +64,7 @@
   border: none;
   border-radius: 6px;
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 

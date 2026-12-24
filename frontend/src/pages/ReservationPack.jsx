@@ -148,7 +148,7 @@ export default function ReservationPack() {
     return (
       <main className={styles.container}>
         <h1>Réserver un pack chez {profile.displayName}</h1>
-        <p className={styles.statut}>Statut : En attente</p>
+        <p className="statut" data-statut="EN_ATTENTE">Statut : En attente</p>
         <p>
           Votre demande de {pack.length} créneaux a été envoyée à {profile.displayName}. Vous serez
           informé·e dès qu&apos;elle sera traitée.

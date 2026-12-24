@@ -145,17 +145,18 @@ export default function TableauDeBord() {
                       )}
                     </div>
                     <div className={styles.actions}>
-                      <span className={styles.statut}>{STATUTS_RESERVATION[booking.status] ?? booking.status}</span>
+                      <span className="statut" data-statut={booking.status}>{STATUTS_RESERVATION[booking.status] ?? booking.status}</span>
                       {booking.status === 'EN_ATTENTE' && refusId !== booking.id && (
                         <>
                           <button
                             type="button"
+                            className="bouton-principal"
                             disabled={enCours !== null}
                             onClick={() => agir(booking.id, () => acceptBooking(booking.id, token))}
                           >
                             Accepter
                           </button>
-                          <button type="button" disabled={enCours !== null} onClick={() => ouvrirRefus(booking.id)}>
+                          <button type="button" className="bouton-danger" disabled={enCours !== null} onClick={() => ouvrirRefus(booking.id)}>
                             Refuser
                           </button>
                         </>

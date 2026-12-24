@@ -1,5 +1,6 @@
 .bouton {
   font-size: 0.8rem;
+  margin-top: 0.5rem;
   padding: 0.15rem 0.5rem;
 }
 
@@ -29,6 +30,6 @@
 }
 
 .erreur {
-  color: #dc2626;
+  color: var(--erreur);
   margin: 0;
 }

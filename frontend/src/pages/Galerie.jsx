@@ -94,92 +94,98 @@ export default function Galerie() {
   const totalPages = data ? Math.ceil(data.totalElements / PAGE_SIZE) : 0
 
   return (
-    <main className={styles.container}>
-      <h1>Galerie des créateurs</h1>
-      <p className={styles.accroche}>Trouvez un photographe ou un vidéaste pour votre projet.</p>
-      <StatsAccueil />
-
-      <form className={styles.filtres} onSubmit={handleFiltrer} role="search">
-        <label>
-          Type de prestation
-          <select name="categoryId" value={form.categoryId} onChange={handleChange}>
-            <option value="">Tous les types</option>
-            {categories.map((categorie) => (
-              <option key={categorie.id} value={String(categorie.id)}>{categorie.name}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Ville
-          <input name="city" type="text" value={form.city} onChange={handleChange} />
-        </label>
-        <label>
-          Pays
-          <input name="country" type="text" value={form.country} onChange={handleChange} />
-        </label>
-        <label>
-          Type de média
-          <select name="mediaType" value={form.mediaType} onChange={handleChange}>
-            <option value="">Photo ou vidéo</option>
-            <option value="PHOTO">Photo</option>
-            <option value="VIDEO">Vidéo</option>
-          </select>
-        </label>
-        <button type="submit">Filtrer</button>
-      </form>
-
-      {error && (
-        <div className={styles.errorBox}>
-          <p role="alert" className={styles.error}>{error}</p>
-          <button type="button" onClick={() => load(request.page)}>
-            Réessayer
-          </button>
+    <main>
+      <header className={styles.bandeau}>
+        <div className={styles.bandeauContenu}>
+          <h1>Galerie des créateurs</h1>
+          <p className={styles.accroche}>Trouvez un photographe ou un vidéaste pour votre projet.</p>
+          <StatsAccueil />
         </div>
-      )}
+      </header>
 
-      {loading && <p>Chargement…</p>}
+      <div className={styles.container}>
+        <form className={styles.filtres} onSubmit={handleFiltrer} role="search">
+          <label>
+            Type de prestation
+            <select name="categoryId" value={form.categoryId} onChange={handleChange}>
+              <option value="">Tous les types</option>
+              {categories.map((categorie) => (
+                <option key={categorie.id} value={String(categorie.id)}>{categorie.name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Ville
+            <input name="city" type="text" value={form.city} onChange={handleChange} />
+          </label>
+          <label>
+            Pays
+            <input name="country" type="text" value={form.country} onChange={handleChange} />
+          </label>
+          <label>
+            Type de média
+            <select name="mediaType" value={form.mediaType} onChange={handleChange}>
+              <option value="">Photo ou vidéo</option>
+              <option value="PHOTO">Photo</option>
+              <option value="VIDEO">Vidéo</option>
+            </select>
+          </label>
+          <button type="submit">Filtrer</button>
+        </form>
 
-      {!loading && data && data.items.length === 0 && (
-        <p className={styles.empty}>
-          {filtresActifs ? 'Aucun créateur ne correspond à ces filtres.' : 'Aucun créateur pour le moment.'}
-        </p>
-      )}
-
-      {!loading && data && data.items.length > 0 && (
-        <>
-          <ul className={styles.grid} aria-label="Liste des créateurs">
-            {data.items.map((creator) => (
-              <li key={creator.userId}>
-                <Link to={`/createurs/${creator.userId}`} className={styles.card}>
-                  <div className={styles.avatar}>
-                    {creator.photoUrl ? (
-                      <img src={creator.photoUrl} alt={`Photo de ${creator.displayName}`} />
-                    ) : (
-                      <span aria-hidden="true">{creator.displayName.charAt(0).toUpperCase()}</span>
-                    )}
-                  </div>
-                  <p className={styles.name}>{creator.displayName}</p>
-                  {(creator.city || creator.country) && (
-                    <p className={styles.location}>
-                      {[creator.city, creator.country].filter(Boolean).join(', ')}
-                    </p>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          <div className={styles.pagination}>
-            <button onClick={() => load(shownPage - 1)} disabled={shownPage === 0} aria-label="Page précédente">
-              Précédent
-            </button>
-            <span>Page {shownPage + 1} sur {totalPages}</span>
-            <button onClick={() => load(shownPage + 1)} disabled={shownPage >= totalPages - 1} aria-label="Page suivante">
-              Suivant
+        {error && (
+          <div className={styles.errorBox}>
+            <p role="alert" className={styles.error}>{error}</p>
+            <button type="button" onClick={() => load(request.page)}>
+              Réessayer
             </button>
           </div>
-        </>
-      )}
+        )}
+
+        {loading && <p>Chargement…</p>}
+
+        {!loading && data && data.items.length === 0 && (
+          <p className={styles.empty}>
+            {filtresActifs ? 'Aucun créateur ne correspond à ces filtres.' : 'Aucun créateur pour le moment.'}
+          </p>
+        )}
+
+        {!loading && data && data.items.length > 0 && (
+          <>
+            <ul className={styles.grid} aria-label="Liste des créateurs">
+              {data.items.map((creator) => (
+                <li key={creator.userId}>
+                  <Link to={`/createurs/${creator.userId}`} className={styles.card}>
+                    <div className={styles.avatar}>
+                      {creator.photoUrl ? (
+                        <img src={creator.photoUrl} alt={`Photo de ${creator.displayName}`} />
+                      ) : (
+                        <span aria-hidden="true">{creator.displayName.charAt(0).toUpperCase()}</span>
+                      )}
+                    </div>
+                    <p className={styles.name}>{creator.displayName}</p>
+                    {(creator.city || creator.country) && (
+                      <p className={styles.location}>
+                        {[creator.city, creator.country].filter(Boolean).join(', ')}
+                      </p>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <div className={styles.pagination}>
+              <button onClick={() => load(shownPage - 1)} disabled={shownPage === 0} aria-label="Page précédente">
+                Précédent
+              </button>
+              <span>Page {shownPage + 1} sur {totalPages}</span>
+              <button onClick={() => load(shownPage + 1)} disabled={shownPage >= totalPages - 1} aria-label="Page suivante">
+                Suivant
+              </button>
+            </div>
+          </>
+        )}
+      </div>
     </main>
   )
 }

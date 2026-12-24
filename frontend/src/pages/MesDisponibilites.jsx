@@ -147,6 +147,7 @@ export default function MesDisponibilites() {
                       <span>{heureDe(slot.start)} – {heureDe(slot.end)}</span>
                       <button
                         type="button"
+                        className="bouton-danger"
                         onClick={() => supprimer(slot)}
                         aria-label={`Supprimer le créneau de ${heureDe(slot.start)} le ${libelleJour(jour)}`}
                       >

@@ -184,7 +184,7 @@ export default function MesPrestations() {
                   </div>
                   <div className={styles.boutons}>
                     <button type="button" onClick={() => modifier(o)} aria-label={`Modifier ${o.name}`}>Modifier</button>
-                    <button type="button" onClick={() => supprimer(o)} aria-label={`Supprimer ${o.name}`}>Supprimer</button>
+                    <button type="button" className="bouton-danger" onClick={() => supprimer(o)} aria-label={`Supprimer ${o.name}`}>Supprimer</button>
                   </div>
                 </li>
               ))}

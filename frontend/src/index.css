@@ -9,8 +9,12 @@
 
   --text: #50555c;
   --text-h: var(--carbone);
-  --bg: var(--blanc);
+  --bg: #f3f4f6;
+  --surface: var(--blanc);
+  --vignette: var(--carbone);
   --border: #d3d6db;
+  --erreur: #c62828;
+  --succes: #1b7a3d;
   --accent: var(--mandarine);
   --on-accent: var(--carbone);
   --accent-text: #3457c9;
@@ -41,7 +45,11 @@
     --text: #b9bec6;
     --text-h: var(--blanc);
     --bg: var(--carbone);
+    --surface: #22252a;
+    --vignette: #2e3238;
     --border: #3c4148;
+    --erreur: #ff8a80;
+    --succes: #6fd08f;
     --accent-text: #94abff;
     --accent-soft: #202a4a;
   }
@@ -69,7 +77,7 @@ h3 {
 
 h1 {
   font-size: 2.5rem;
-  margin: 1.5rem 0 0.75rem;
+  margin: 0.75rem 0 1rem;
 }
 
 h2 {
@@ -93,15 +101,19 @@ a {
 /* Boutons et champs par défaut. :where() a une spécificité nulle : les styles d'une page gagnent. */
 :where(button) {
   padding: 0.45rem 1rem;
-  border: 1px solid var(--text-h);
-  border-radius: 4px;
-  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
   color: var(--text-h);
   font: inherit;
   cursor: pointer;
 }
 
-:where(button[type='submit']) {
+:where(button:not(:disabled):hover) {
+  border-color: var(--text-h);
+}
+
+:where(button[type='submit'], .bouton-principal) {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
@@ -116,8 +128,61 @@ a {
 :where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg);
+  border-radius: 6px;
+  background: var(--surface);
   color: var(--text-h);
   font: inherit;
+}
+
+:where(fieldset) {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* Suppression ou refus : le rouge prévient, sans attirer plus que l'action principale */
+.bouton-danger {
+  color: var(--erreur);
+}
+
+.bouton-danger:not(:disabled):hover {
+  border-color: var(--erreur);
+}
+
+/* Statut d'une réservation : la couleur double le texte, elle ne le remplace pas */
+.statut {
+  --teinte: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--teinte) 14%, var(--surface));
+  color: var(--text-h);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statut::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--teinte);
+}
+
+.statut[data-statut='EN_ATTENTE'] {
+  --teinte: var(--mandarine);
+}
+
+.statut[data-statut='CONFIRMEE'] {
+  --teinte: var(--bleu);
+}
+
+.statut[data-statut='TERMINEE'] {
+  --teinte: var(--succes);
+}
+
+.statut[data-statut='REFUSEE'] {
+  --teinte: var(--erreur);
 }
