@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
+import LienRetour from '../components/LienRetour.jsx'
 import { getCategories, getCreatorProfile } from '../api/catalog'
 import { getMyProfile } from '../api/creators'
 import { roleFromProfile } from '../auth/role'
@@ -89,7 +90,7 @@ export default function ProfilPublic() {
         <p role="alert" className={styles.error}>{error.message}</p>
         <div className={styles.actions}>
           {!error.introuvable && <button type="button" onClick={retry}>Réessayer</button>}
-          <Link to="/">Retour à la galerie</Link>
+          <LienRetour to="/">Retour à la galerie</LienRetour>
         </div>
       </main>
     )
@@ -102,7 +103,7 @@ export default function ProfilPublic() {
 
   return (
     <main className={styles.container}>
-      <Link to="/" className={styles.retour}>← Galerie</Link>
+      <LienRetour to="/">Retour à la galerie</LienRetour>
 
       <header className={styles.entete}>
         <div className={styles.avatar}>

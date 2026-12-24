@@ -4,10 +4,6 @@
   padding: 1.5rem 1rem;
 }
 
-.retour {
-  font-size: 0.9rem;
-}
-
 .formulaire {
   display: flex;
   flex-direction: column;
