@@ -28,6 +28,7 @@ erDiagram
     offerings |o--o{ bookings : "réservée"
     availability_slots |o--o{ bookings : "occupé par"
     bookings ||--o{ booking_status_history : "trace"
+    bookings ||--o| booking_responses : "attend une réponse"
     booking_packs |o--o{ bookings : "regroupe"
     bookings ||--o| reviewable_bookings : "terminée"
     reviewable_bookings ||--o| reviews : "évaluée par"
@@ -138,6 +139,13 @@ erDiagram
         BIGINT client_id FK "→ users.id, indexé"
         BIGINT creator_id FK "→ users.id"
         TIMESTAMPTZ completed_at "NOT NULL"
+    }
+
+    booking_responses {
+        BIGINT booking_id PK, FK "→ bookings.id"
+        BIGINT creator_id FK "→ users.id"
+        TIMESTAMPTZ requested_at "NOT NULL"
+        TIMESTAMPTZ responded_at "NULL sans réponse"
     }
 
     reviews {
@@ -355,6 +363,17 @@ Les réservations terminées qui ouvrent droit à un avis (#45). Le module `repu
 | `client_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE`, index `idx_reviewable_bookings_client` ; seul ce client peut laisser l'avis |
 | `creator_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE` ; le créateur évalué |
 | `completed_at` | `TIMESTAMPTZ` | `NOT NULL` ; passage à Terminée, point de départ des 30 jours pour laisser un avis |
+
+### `booking_responses` — module `reputation`
+
+Le délai de réponse des créateurs (#163), pour le chiffre « délai moyen de réponse » de l'accueil. Comme `reviewable_bookings`, la table est remplie par `reputation` en écoutant `BookingStatusChanged`, après le commit : `requested_at` à la création de la demande (`EN_ATTENTE`), `responded_at` à sa confirmation ou à son refus par le créateur. Une expiration ou une annulation par le client n'est pas une réponse. Chaque réservation compte pour une demande : un pack de 4 créneaux compte donc pour 4 réponses dans le délai moyen. Les créateurs suspendus en sont exclus, comme de la note moyenne. Une réservation créée avant l'ajout de cette table n'y figure pas. Supprimer la réservation supprime sa ligne.
+
+| Colonne | Type | Contraintes |
+|---------|------|-------------|
+| `booking_id` | `BIGINT` | clé primaire, `REFERENCES bookings (id) ON DELETE CASCADE` ; une même création reçue deux fois est ignorée (`ON CONFLICT DO NOTHING`) |
+| `creator_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE` ; le créateur qui doit répondre |
+| `requested_at` | `TIMESTAMPTZ` | `NOT NULL` ; création de la demande |
+| `responded_at` | `TIMESTAMPTZ` | `NULL` tant que le créateur n'a ni confirmé ni refusé ; seule la première réponse compte |
 
 ### `reviews` — module `reputation`
 
