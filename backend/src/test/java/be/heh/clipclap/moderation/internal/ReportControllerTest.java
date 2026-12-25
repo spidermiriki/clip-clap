@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 /** Signaler un média ou un avis (#46, scénario 32) et les contenus signalés du back-office. */
@@ -244,6 +245,165 @@ class ReportControllerTest {
         client.get().uri("/api/admin/reports")
                 .exchange()
                 .expectStatus().isForbidden();
+    }
+
+    // ── Traitement par l'administrateur (#48) ───────────────────────────────
+
+    static final String ADMIN = "sub-admin@reports.test";
+
+    @Test
+    @WithMockUser(username = ADMIN, roles = "ADMIN")
+    void scenario33_supprimerUnMediaSignale_disparaitDuProfilEtSignalementsClotures() {
+        long admin = insertUser("admin@reports.test", ADMIN, "ADMIN");
+        long c1 = insertUser("c1@reports.test", "sub-c1-t33", "CLIENT");
+        long c2 = insertUser("c2@reports.test", "sub-c2-t33", "CLIENT");
+        long media = insertMedia("sub-creator-t33", "https://res.cloudinary.com/demo/t33.jpg", "PHOTO");
+        long creator = jdbc.sql("SELECT id FROM users WHERE sub = 'sub-creator-t33'").query(Long.class).single();
+        service.signaler(c1, new ReportCommand("MEDIA", media, "Choquant"));
+        service.signaler(c2, new ReportCommand("MEDIA", media, null));
+
+        client.post().uri("/api/admin/reports/MEDIA/{id}/delete-content", media)
+                .exchange()
+                .expectStatus().isNoContent();
+
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM media WHERE id = :id").param("id", media).query(Long.class).single())
+                .isZero();
+        client.get().uri("/api/catalog/creators/{id}", creator)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.albums[0].photos.length()").isEqualTo(0);
+        assertThat(resolutions("MEDIA", media)).containsOnly("CONTENT_DELETED:" + admin);
+        client.get().uri("/api/admin/reports")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.length()").isEqualTo(0);
+    }
+
+    @Test
+    @WithMockUser(username = ADMIN, roles = "ADMIN")
+    void scenario33_supprimerUnAvisSignale_disparaitDuProfilPublic() {
+        long admin = insertUser("admin@reports.test", ADMIN, "ADMIN");
+        long c1 = insertUser("c1@reports.test", "sub-c1-t33r", "CLIENT");
+        long avis = insertReview("sub-creator-t33r", "sub-auteur-t33r", "Propos injurieux");
+        long creator = jdbc.sql("SELECT id FROM users WHERE sub = 'sub-creator-t33r'").query(Long.class).single();
+        jdbc.sql("INSERT INTO creator_profiles (user_id, display_name, validation_status) VALUES (:id, 'Créateur', 'VALIDATED')")
+                .param("id", creator).update();
+        service.signaler(c1, new ReportCommand("REVIEW", avis, "Insultes"));
+
+        client.post().uri("/api/admin/reports/REVIEW/{id}/delete-content", avis)
+                .exchange()
+                .expectStatus().isNoContent();
+
+        client.get().uri("/api/catalog/creators/{id}", creator)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.reviews.count").isEqualTo(0);
+        assertThat(resolutions("REVIEW", avis)).containsOnly("CONTENT_DELETED:" + admin);
+    }
+
+    @Test
+    @WithMockUser(username = ADMIN, roles = "ADMIN")
+    void scenario34_leverLeSignalement_contenuConserveEtSignalementsClotures() {
+        long admin = insertUser("admin@reports.test", ADMIN, "ADMIN");
+        long c1 = insertUser("c1@reports.test", "sub-c1-t34", "CLIENT");
+        long media = insertMedia("sub-creator-t34", "https://res.cloudinary.com/demo/t34.jpg", "PHOTO");
+        service.signaler(c1, new ReportCommand("MEDIA", media, "Je n'aime pas"));
+
+        client.post().uri("/api/admin/reports/MEDIA/{id}/dismiss", media)
+                .exchange()
+                .expectStatus().isNoContent();
+
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM media WHERE id = :id").param("id", media).query(Long.class).single())
+                .isEqualTo(1);
+        assertThat(resolutions("MEDIA", media)).containsOnly("DISMISSED:" + admin);
+        assertThat(service.findReportedContents()).isEmpty();
+        // Un signalement levé ne se répète pas pour la même personne (clé unique conservée)
+        assertThatThrownBy(() -> service.signaler(c1, new ReportCommand("MEDIA", media, "Encore")))
+                .isInstanceOf(AlreadyReportedException.class);
+    }
+
+    @Test
+    @WithMockUser(username = ADMIN, roles = "ADMIN")
+    void traiterUnContenu_neToucheAuxSignalementsDAucunAutreContenu() {
+        insertUser("admin@reports.test", ADMIN, "ADMIN");
+        long c1 = insertUser("c1@reports.test", "sub-c1-autre", "CLIENT");
+        long traite = insertMedia("sub-creator-a1", "https://res.cloudinary.com/demo/a1.jpg", "PHOTO");
+        long garde = insertMedia("sub-creator-a2", "https://res.cloudinary.com/demo/a2.jpg", "PHOTO");
+        service.signaler(c1, new ReportCommand("MEDIA", traite, null));
+        service.signaler(c1, new ReportCommand("MEDIA", garde, null));
+
+        client.post().uri("/api/admin/reports/MEDIA/{id}/dismiss", traite)
+                .exchange()
+                .expectStatus().isNoContent();
+
+        assertThat(service.findReportedContents()).extracting(c -> c.targetId()).containsExactly(garde);
+        assertThat(resolutions("MEDIA", garde)).containsOnly("ouvert");
+    }
+
+    @Test
+    @WithMockUser(username = ADMIN, roles = "ADMIN")
+    void supprimerUnContenuDejaDisparu_clotureQuandMemeLesSignalements() {
+        long admin = insertUser("admin@reports.test", ADMIN, "ADMIN");
+        long c1 = insertUser("c1@reports.test", "sub-c1-dis", "CLIENT");
+        long media = insertMedia("sub-creator-dis", "https://res.cloudinary.com/demo/dis.jpg", "PHOTO");
+        service.signaler(c1, new ReportCommand("MEDIA", media, null));
+        jdbc.sql("DELETE FROM media WHERE id = :id").param("id", media).update();
+
+        client.post().uri("/api/admin/reports/MEDIA/{id}/delete-content", media)
+                .exchange()
+                .expectStatus().isNoContent();
+
+        assertThat(resolutions("MEDIA", media)).containsOnly("CONTENT_DELETED:" + admin);
+    }
+
+    @Test
+    @WithMockUser(username = ADMIN, roles = "ADMIN")
+    void sansSignalementOuvert_repond404_etTypeInconnu_repond400() {
+        insertUser("admin@reports.test", ADMIN, "ADMIN");
+        long c1 = insertUser("c1@reports.test", "sub-c1-404", "CLIENT");
+        long media = insertMedia("sub-creator-404", "https://res.cloudinary.com/demo/404.jpg", "PHOTO");
+        service.signaler(c1, new ReportCommand("MEDIA", media, null));
+        client.post().uri("/api/admin/reports/MEDIA/{id}/dismiss", media).exchange().expectStatus().isNoContent();
+
+        // Déjà traité
+        client.post().uri("/api/admin/reports/MEDIA/{id}/dismiss", media)
+                .exchange()
+                .expectStatus().isNotFound()
+                .expectBody().jsonPath("$.title").isEqualTo("Aucun signalement ouvert");
+        client.post().uri("/api/admin/reports/MEDIA/{id}/delete-content", media)
+                .exchange()
+                .expectStatus().isNotFound();
+        // Jamais signalé
+        client.post().uri("/api/admin/reports/REVIEW/999999/dismiss").exchange().expectStatus().isNotFound();
+        client.post().uri("/api/admin/reports/ALBUM/1/dismiss").exchange().expectStatus().isBadRequest();
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM media WHERE id = :id").param("id", media).query(Long.class).single())
+                .isEqualTo(1);
+    }
+
+    @Test
+    @WithMockUser(username = CLIENT, roles = "CLIENT")
+    void traiterUnSignalement_refuseAUnNonAdministrateur403() {
+        long clientId = insertUser("client@reports.test", CLIENT, "CLIENT");
+        long media = insertMedia("sub-creator-403", "https://res.cloudinary.com/demo/403.jpg", "PHOTO");
+        service.signaler(clientId, new ReportCommand("MEDIA", media, null));
+
+        client.post().uri("/api/admin/reports/MEDIA/{id}/delete-content", media).exchange().expectStatus().isForbidden();
+        client.post().uri("/api/admin/reports/MEDIA/{id}/dismiss", media).exchange().expectStatus().isForbidden();
+
+        assertThat(resolutions("MEDIA", media)).containsOnly("ouvert");
+    }
+
+    /** « RESOLUTION:adminId » de chaque signalement du contenu, ou « ouvert ». */
+    private java.util.List<String> resolutions(String targetType, long targetId) {
+        return jdbc.sql("""
+                SELECT resolution, resolved_by, resolved_at FROM reports
+                WHERE target_type = :t AND target_id = :id
+                """)
+                .param("t", targetType).param("id", targetId)
+                .query((rs, n) -> rs.getTimestamp("resolved_at") == null
+                        ? "ouvert"
+                        : rs.getString("resolution") + ":" + rs.getLong("resolved_by"))
+                .list();
     }
 
     // ── Données de test ─────────────────────────────────────────────────────

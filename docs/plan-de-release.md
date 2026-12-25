@@ -114,8 +114,7 @@
 **Objectif :** Version finale prête pour la livraison.
 
 #### Séance 10
-- [ ] **(Gedeon)** API de traitement des signalements (module `moderation`)
-- [ ] **(Francisco)** Back-office admin : écran de traitement des signalements (médias et avis)
+- [ ] **(Francisco)** API de traitement des signalements (module `moderation`) et boutons du back-office : supprimer le contenu ou lever le signalement (#48, PR #170 ; l'écran séparé #49 a été fermé)
 - [ ] **(Francisco)** Gestion des catégories de prestation
 - [ ] **(Gedeon)** Badges automatiques sur les profils créateurs (Nouveau, Top créateur, Réponse rapide)
 - [ ] **(Francisco)** Statistiques admin (nombre d'utilisateurs par rôle, réservations par statut, créateurs validés / en attente)

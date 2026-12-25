@@ -1,0 +1,45 @@
+.section {
+  margin-top: 2rem;
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.bloc {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.bloc h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.bloc dl {
+  margin: 0;
+}
+
+.ligne {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ligne dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.details {
+  margin: 0.5rem 0 0;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.erreur {
+  color: #dc2626;
+}

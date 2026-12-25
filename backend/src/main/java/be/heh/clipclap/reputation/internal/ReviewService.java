@@ -2,6 +2,7 @@ package be.heh.clipclap.reputation.internal;
 
 import be.heh.clipclap.reputation.CreatorReviews;
 import be.heh.clipclap.reputation.CreatorReviews.PublicReview;
+import be.heh.clipclap.reputation.GlobalStats;
 import be.heh.clipclap.reputation.ReputationApi;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DuplicateKeyException;
@@ -13,6 +14,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Avis et notes (#45) : un avis (note de 1 à 5 et texte) par prestation terminée, déposé par son
@@ -26,11 +28,14 @@ class ReviewService implements ReputationApi {
     static final int LONGUEUR_MAX = 1000;
 
     private final ReviewRepository reviews;
+    private final BookingResponseRepository responses;
     private final Clock clock;
 
     // @Qualifier : offeringsClock est @Primary et l'emporterait sur le nom du paramètre
-    ReviewService(ReviewRepository reviews, @Qualifier("reputationClock") Clock reputationClock) {
+    ReviewService(ReviewRepository reviews, BookingResponseRepository responses,
+            @Qualifier("reputationClock") Clock reputationClock) {
         this.reviews = reviews;
+        this.responses = responses;
         this.clock = reputationClock;
     }
 
@@ -53,6 +58,9 @@ class ReviewService implements ReputationApi {
                 .orElseThrow(() -> new ReviewNotAllowedException(bookingId));
         if (reviews.existsForBooking(bookingId)) {
             throw new ReviewAlreadyExistsException(bookingId);
+        }
+        if (reviews.isModerated(bookingId)) {
+            throw new ReviewRemovedByModerationException(bookingId);
         }
         if (clock.instant().isAfter(completedAt.plus(DELAI_AVIS))) {
             throw new ReviewPeriodExpiredException(bookingId);
@@ -104,9 +112,23 @@ class ReviewService implements ReputationApi {
 
     @Override
     @Transactional(readOnly = true)
+    public GlobalStats findGlobalStats(Set<Long> excludedCreatorIds) {
+        long terminees = reviews.countCompleted();
+        return new GlobalStats(terminees == 0 ? null : terminees, reviews.averageRating(excludedCreatorIds),
+                responses.averageResponseHours(excludedCreatorIds));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<PublicReview> findReview(long reviewId) {
         return reviews.findById(reviewId).map(review -> new PublicReview(review.id(), review.rating(),
                 review.comment(), review.createdAt(), review.updatedAt()));
+    }
+
+    @Override
+    @Transactional
+    public void deleteReviewByModeration(long reviewId) {
+        reviews.deleteByModeration(reviewId, clock.instant());
     }
 
     private static int validerNote(Integer rating) {

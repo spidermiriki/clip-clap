@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS categories (
     id   SERIAL       PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE
 );
+-- Gérées par l'administrateur (#50) : « Mariage » et « mariage » ne peuvent pas coexister
+CREATE UNIQUE INDEX IF NOT EXISTS uq_categories_name_lower ON categories (lower(name));
 
 -- Module creators
 CREATE TABLE IF NOT EXISTS creator_profiles (
@@ -203,6 +205,8 @@ CREATE TABLE IF NOT EXISTS reviewable_bookings (
 );
 
 CREATE INDEX IF NOT EXISTS idx_reviewable_bookings_client ON reviewable_bookings (client_id);
+-- Avis supprimé par l'administrateur (#48) : le client ne peut plus en laisser un sur cette réservation
+ALTER TABLE reviewable_bookings ADD COLUMN IF NOT EXISTS moderated_at TIMESTAMPTZ;
 
 -- Avis et notes (#45) : un seul par réservation terminée (clé unique sur booking_id)
 CREATE TABLE IF NOT EXISTS reviews (
@@ -212,6 +216,16 @@ CREATE TABLE IF NOT EXISTS reviews (
     comment    VARCHAR(1000) NOT NULL,
     created_at TIMESTAMPTZ   NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ
+);
+
+-- Délai de réponse des créateurs (#163), alimenté par BookingStatusChanged comme les avis :
+-- requested_at à la création de la demande, responded_at à la confirmation ou au refus du créateur.
+-- Une expiration ou une annulation par le client n'est pas une réponse (responded_at reste NULL).
+CREATE TABLE IF NOT EXISTS booking_responses (
+    booking_id   BIGINT      PRIMARY KEY REFERENCES bookings (id) ON DELETE CASCADE,
+    creator_id   BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    requested_at TIMESTAMPTZ NOT NULL,
+    responded_at TIMESTAMPTZ
 );
 
 -- Module moderation (v0.3)
@@ -229,3 +243,11 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 
 CREATE INDEX IF NOT EXISTS idx_reports_target ON reports (target_type, target_id);
+
+-- Traitement par l'administrateur (#48) : un signalement est clôturé, jamais supprimé. resolution vaut
+-- CONTENT_DELETED (contenu supprimé) ou DISMISSED (signalement levé, contenu conservé). La clé unique
+-- reste valable après clôture : un signalement levé ne se répète pas pour la même personne.
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolution VARCHAR(20)
+    CHECK (resolution IN ('CONTENT_DELETED', 'DISMISSED'));
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolved_by BIGINT REFERENCES users (id) ON DELETE SET NULL;

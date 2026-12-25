@@ -10,4 +10,13 @@ public interface AlbumService {
 
     /** Un média par son identifiant, quel que soit son album (signalement, #46) ; vide s'il n'existe pas. */
     Optional<Album.Photo> findMedia(long mediaId);
+
+    /**
+     * Supprime un média signalé, à la demande de l'administrateur (#48) : stockage d'abord, base
+     * ensuite, comme une suppression par le créateur. Sans effet si le média n'existe plus.
+     *
+     * @throws MediaStorageUnavailableException si le stockage ne confirme pas la suppression ; le média
+     *                                          reste alors en base
+     */
+    void deleteMediaByModeration(long mediaId);
 }

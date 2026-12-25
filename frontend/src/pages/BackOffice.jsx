@@ -2,16 +2,25 @@ import { useEffect, useState } from 'react'
 import { useAuth } from 'react-oidc-context'
 import { Link } from 'react-router-dom'
 import { listPendingCreators, rejectCreator, validateCreator } from '../api/admin'
+import CategoriesAdmin from '../components/CategoriesAdmin'
 import SignalementsAdmin from '../components/SignalementsAdmin'
+import StatistiquesAdmin from '../components/StatistiquesAdmin'
 import styles from './BackOffice.module.css'
 
-// Back-office administrateur (wireframe 11) : validation des comptes créateurs (#33), contenus signalés (#46)
+// Back-office administrateur (wireframe 11) : validation des comptes créateurs (#33), contenus signalés (#46),
+// catégories de prestation (#50)
 export default function BackOffice() {
   const { user } = useAuth()
   const token = user?.access_token ?? null
 
   const [enAttente, setEnAttente] = useState([])
   const [loading, setLoading] = useState(true)
+  // Erreur de chargement rangée avec le jeton qui l'a produite : un nouveau jeton l'efface au rendu,
+  // sans remise à zéro dans l'effet de chargement (#138)
+  const [erreurChargementPour, setErreurChargementPour] = useState(null)
+  const erreurChargement = erreurChargementPour?.token === token ? erreurChargementPour.message : null
+  // Erreurs d'action dans un état simple : un jeton renouvelé pendant l'action ne les masque pas
+  // (revue de #161)
   const [error, setError] = useState(null)
   const [message, setMessage] = useState(null)
   // Refus en cours de saisie : { userId, motif }
@@ -19,17 +28,17 @@ export default function BackOffice() {
   // Compte dont la décision est en cours d'envoi : ses boutons sont désactivés (pas de double envoi)
   const [enCours, setEnCours] = useState(null)
 
-  // Relancé à chaque nouveau token (renouvellement silencieux de la session) : on repart d'un état
-  // propre, et une réponse arrivée après une plus récente est ignorée (#129, comme #119)
+  // Relancé à chaque nouveau token (renouvellement silencieux de la session) : l'erreur du jeton
+  // précédent ne s'affiche plus (voir plus haut), et une réponse arrivée après une plus récente est
+  // ignorée (#129, comme #119)
   useEffect(() => {
     let ignore = false
-    setError(null)
     listPendingCreators(token)
       .then((result) => {
         if (!ignore) setEnAttente(result)
       })
       .catch((err) => {
-        if (!ignore) setError(err?.message ?? 'Impossible de charger les comptes en attente.')
+        if (!ignore) setErreurChargementPour({ token, message: err?.message ?? 'Impossible de charger les comptes en attente.' })
       })
       .finally(() => {
         if (!ignore) setLoading(false)
@@ -78,6 +87,7 @@ export default function BackOffice() {
     <main className={styles.container}>
       <h1>Back-office</h1>
       <h2>Comptes créateurs en attente de validation</h2>
+      {erreurChargement && <p role="alert" className={styles.error}>{erreurChargement}</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {message && <p role="status">{message}</p>}
 
@@ -135,7 +145,11 @@ export default function BackOffice() {
         </ul>
       )}
 
+      <StatistiquesAdmin token={token} />
+
       <SignalementsAdmin token={token} />
+
+      <CategoriesAdmin token={token} />
 
       <p><Link to="/">Voir la galerie</Link></p>
     </main>

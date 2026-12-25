@@ -28,6 +28,7 @@ erDiagram
     offerings |o--o{ bookings : "réservée"
     availability_slots |o--o{ bookings : "occupé par"
     bookings ||--o{ booking_status_history : "trace"
+    bookings ||--o| booking_responses : "attend une réponse"
     booking_packs |o--o{ bookings : "regroupe"
     bookings ||--o| reviewable_bookings : "terminée"
     reviewable_bookings ||--o| reviews : "évaluée par"
@@ -140,6 +141,13 @@ erDiagram
         TIMESTAMPTZ completed_at "NOT NULL"
     }
 
+    booking_responses {
+        BIGINT booking_id PK, FK "→ bookings.id"
+        BIGINT creator_id FK "→ users.id"
+        TIMESTAMPTZ requested_at "NOT NULL"
+        TIMESTAMPTZ responded_at "NULL sans réponse"
+    }
+
     reviews {
         BIGSERIAL id PK
         BIGINT booking_id FK, UK "→ reviewable_bookings.booking_id"
@@ -197,6 +205,8 @@ Les types de prestation utilisés par les filtres de la galerie (mariage, sport,
 |---------|------|-------------|
 | `id` | `SERIAL` | clé primaire |
 | `name` | `VARCHAR(100)` | `NOT NULL`, `UNIQUE` |
+
+Index unique `uq_categories_name_lower` sur `lower(name)` (#50) : « mariage » est refusé si « Mariage » existe. L'administrateur crée, renomme et supprime les catégories depuis le back-office (`/api/admin/categories`). Supprimer une catégorie utilisée est permis : `ON DELETE CASCADE` la retire des créateurs (`creator_categories`) et `ON DELETE SET NULL` des prestations (`offerings.category_id`).
 
 ### `creator_profiles` — module `creators`
 
@@ -355,6 +365,18 @@ Les réservations terminées qui ouvrent droit à un avis (#45). Le module `repu
 | `client_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE`, index `idx_reviewable_bookings_client` ; seul ce client peut laisser l'avis |
 | `creator_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE` ; le créateur évalué |
 | `completed_at` | `TIMESTAMPTZ` | `NOT NULL` ; passage à Terminée, point de départ des 30 jours pour laisser un avis |
+| `moderated_at` | `TIMESTAMPTZ` | `NULL` sauf si l'avis de cette réservation a été supprimé par l'administrateur (#48) : le client ne peut alors plus en laisser un nouveau (409), et la réservation n'est plus proposée à évaluer |
+
+### `booking_responses` — module `reputation`
+
+Le délai de réponse des créateurs (#163), pour le chiffre « délai moyen de réponse » de l'accueil. Comme `reviewable_bookings`, la table est remplie par `reputation` en écoutant `BookingStatusChanged`, après le commit : `requested_at` à la création de la demande (`EN_ATTENTE`), `responded_at` à sa confirmation ou à son refus par le créateur. Une expiration ou une annulation par le client n'est pas une réponse. Chaque réservation compte pour une demande : un pack de 4 créneaux compte donc pour 4 réponses dans le délai moyen. Les créateurs suspendus en sont exclus, comme de la note moyenne. Une réservation créée avant l'ajout de cette table n'y figure pas. Supprimer la réservation supprime sa ligne.
+
+| Colonne | Type | Contraintes |
+|---------|------|-------------|
+| `booking_id` | `BIGINT` | clé primaire, `REFERENCES bookings (id) ON DELETE CASCADE` ; une même création reçue deux fois est ignorée (`ON CONFLICT DO NOTHING`) |
+| `creator_id` | `BIGINT` | `NOT NULL`, `REFERENCES users (id) ON DELETE CASCADE` ; le créateur qui doit répondre |
+| `requested_at` | `TIMESTAMPTZ` | `NOT NULL` ; création de la demande |
+| `responded_at` | `TIMESTAMPTZ` | `NULL` tant que le créateur n'a ni confirmé ni refusé ; seule la première réponse compte |
 
 ### `reviews` — module `reputation`
 
@@ -371,7 +393,7 @@ Les avis et notes des clients (#45), affichés sur le profil public du créateur
 
 ### `reports` — module `moderation`
 
-Les signalements de contenus (#46) : un utilisateur connecté signale un média ou un avis, et le back-office regroupe les signalements par contenu (`GET /api/admin/reports`). Le module `moderation` ne lit ni `media` ni `reviews` : il vérifie que le contenu existe, et en obtient l'aperçu, par l'API publique du module qui le possède.
+Les signalements de contenus (#46) : un utilisateur connecté signale un média ou un avis, et le back-office regroupe les signalements ouverts par contenu (`GET /api/admin/reports`). L'administrateur les traite par contenu (#48) : il supprime le contenu ou lève les signalements, et dans les deux cas tous les signalements ouverts du contenu sont clôturés, jamais supprimés. Le module `moderation` ne lit ni `media` ni `reviews` : il vérifie que le contenu existe, et en obtient l'aperçu, par l'API publique du module qui le possède.
 
 | Colonne | Type | Contraintes |
 |---------|------|-------------|
@@ -381,8 +403,11 @@ Les signalements de contenus (#46) : un utilisateur connecté signale un média 
 | `target_id` | `BIGINT` | `NOT NULL` ; identifiant du média ou de l'avis. Pas de clé étrangère, car la colonne désigne l'une ou l'autre table selon `target_type` ; un contenu supprimé depuis reste listé, sans aperçu |
 | `reason` | `VARCHAR(500)` | facultatif ; motif libre |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` |
+| `resolved_at` | `TIMESTAMPTZ` | `NULL` tant que le signalement est ouvert ; date du traitement par l'administrateur (#48) |
+| `resolution` | `VARCHAR(20)` | `NULL` tant que le signalement est ouvert, sinon `CHECK (resolution IN ('CONTENT_DELETED', 'DISMISSED'))` : contenu supprimé, ou signalement levé et contenu conservé |
+| `resolved_by` | `BIGINT` | `REFERENCES users (id) ON DELETE SET NULL` ; administrateur qui a traité le signalement |
 
-Contrainte `UNIQUE (reporter_id, target_type, target_id)` : un utilisateur ne signale qu'une fois le même contenu. Index `idx_reports_target` sur `(target_type, target_id)` pour regrouper les signalements par contenu.
+Contrainte `UNIQUE (reporter_id, target_type, target_id)` : un utilisateur ne signale qu'une fois le même contenu, y compris après la clôture (un signalement levé ne se répète pas). Index `idx_reports_target` sur `(target_type, target_id)` pour regrouper les signalements par contenu.
 
 ### Suppressions en cascade
 
@@ -392,7 +417,7 @@ Supprimer un compte supprime son profil créateur, puis ses albums, puis leurs m
 
 ## Données de départ
 
-[`data.sql`](../../backend/src/main/resources/data.sql) insère 6 catégories au démarrage (`ON CONFLICT (name) DO NOTHING`, donc sans doublon) : Mariage, Événementiel, Sport, Produit, Clip, Portrait.
+[`data.sql`](../../backend/src/main/resources/data.sql) insère 6 catégories au démarrage, seulement si la table `categories` est vide (#50) : une catégorie supprimée ou renommée par l'administrateur ne réapparaît pas au redémarrage. Mariage, Événementiel, Sport, Produit, Clip, Portrait.
 
 ---
 

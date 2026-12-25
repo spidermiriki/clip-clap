@@ -40,8 +40,8 @@ import java.util.stream.Collectors;
 @Service
 class BookingServiceImpl {
 
-    /** Statuts possibles, dans l'ordre où {@link #listerPourCreateur} les affiche. */
-    private static final List<String> STATUTS = List.of(
+    /** Statuts possibles, dans l'ordre où {@link #listerPourCreateur} et {@link BookingApiImpl} les affichent. */
+    static final List<String> STATUTS = List.of(
             "EN_ATTENTE", "CONFIRMEE", "REFUSEE", "ANNULEE", "EXPIREE", "TERMINEE");
 
     /** Transitions autorisées, statut de départ → statuts d'arrivée possibles. */

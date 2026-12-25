@@ -2,6 +2,8 @@ package be.heh.clipclap.creators.internal;
 
 import be.heh.clipclap.TestcontainersConfiguration;
 import be.heh.clipclap.creators.Album;
+import be.heh.clipclap.creators.AlbumService;
+import be.heh.clipclap.creators.MediaStorageUnavailableException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +21,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static be.heh.clipclap.creators.internal.CloudinaryUploadSignerTest.sha1;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
@@ -45,6 +48,7 @@ class AlbumControllerTest {
     @Autowired WebApplicationContext context;
     @Autowired JdbcClient jdbc;
     @MockitoBean MediaStorage mediaStorage;
+    @Autowired AlbumService albumService;
     RestTestClient client;
 
     @BeforeEach
@@ -320,6 +324,43 @@ class AlbumControllerTest {
         client.get().uri("/api/creators/me/albums")
                 .exchange()
                 .expectBody().jsonPath("$.length()").isEqualTo(0);
+    }
+
+    // ── Suppression par la modération (#48) ─────────────────────────────────
+
+    @Test
+    @WithMockUser(username = ALICE)
+    void suppressionParLaModeration_retireLeMediaDeCloudinaryPuisDeLaBase() {
+        long alice = insertCreator("alice@albums.test", ALICE);
+        long albumId = createAlbum("Portraits");
+        String publicId = "clicclap/creators/" + alice + "/albums/" + albumId + "/photo-1";
+        long photoId = insertMedia(albumId, publicId);
+
+        albumService.deleteMediaByModeration(photoId);
+
+        verify(mediaStorage).delete(publicId, "PHOTO");
+        assertThat(compterMedias()).isZero();
+    }
+
+    @Test
+    @WithMockUser(username = ALICE)
+    void suppressionParLaModeration_stockageIndisponible_leMediaResteEnBase() {
+        long alice = insertCreator("alice@albums.test", ALICE);
+        long albumId = createAlbum("Portraits");
+        long photoId = insertMedia(albumId, "clicclap/creators/" + alice + "/albums/" + albumId + "/photo-1");
+        doThrow(new StorageUnavailableException("test")).when(mediaStorage).delete(any(), any());
+
+        assertThatThrownBy(() -> albumService.deleteMediaByModeration(photoId))
+                .isInstanceOf(MediaStorageUnavailableException.class);
+
+        assertThat(compterMedias()).isEqualTo(1);
+    }
+
+    @Test
+    void suppressionParLaModeration_mediaDejaSupprime_sansEffet() {
+        albumService.deleteMediaByModeration(999_999L);
+
+        verify(mediaStorage, never()).delete(any(), any());
     }
 
     @Test

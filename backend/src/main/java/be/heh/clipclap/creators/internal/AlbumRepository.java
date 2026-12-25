@@ -84,6 +84,21 @@ class AlbumRepository {
                 .list();
     }
 
+    /** Média avec son album et son créateur, pour la suppression par la modération (#48). */
+    record OwnedMedia(long albumId, long creatorId, StoredMedia media) {}
+
+    Optional<OwnedMedia> findOwnedMedia(long mediaId) {
+        return jdbc.sql("""
+                SELECT m.id, m.cloudinary_public_id, m.media_type, m.album_id, a.creator_id
+                FROM media m JOIN albums a ON a.id = m.album_id
+                WHERE m.id = :mediaId
+                """)
+                .param("mediaId", mediaId)
+                .query((rs, n) -> new OwnedMedia(rs.getLong("album_id"), rs.getLong("creator_id"),
+                        new StoredMedia(rs.getLong("id"), rs.getString("cloudinary_public_id"), rs.getString("media_type"))))
+                .optional();
+    }
+
     Optional<Photo> findPhoto(long mediaId) {
         return jdbc.sql("SELECT id, url, media_type FROM media WHERE id = :mediaId")
                 .param("mediaId", mediaId)

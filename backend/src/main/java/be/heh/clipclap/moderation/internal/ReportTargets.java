@@ -31,6 +31,15 @@ class ReportTargets {
         return MEDIA.equals(targetType) || REVIEW.equals(targetType);
     }
 
+    /** Suppression par la modération (#48), par l'API du module propriétaire ; sans effet si le contenu a disparu. */
+    void delete(String targetType, long targetId) {
+        if (MEDIA.equals(targetType)) {
+            albumService.deleteMediaByModeration(targetId);
+        } else if (REVIEW.equals(targetType)) {
+            reputationApi.deleteReviewByModeration(targetId);
+        }
+    }
+
     /** Vide si le contenu n'existe pas (ou plus). */
     Optional<Preview> find(String targetType, long targetId) {
         if (MEDIA.equals(targetType)) {

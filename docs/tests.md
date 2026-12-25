@@ -55,6 +55,7 @@ Ils couvrent les scénarios fonctionnels principaux décrits dans [fonctionnalit
 | 30 | Un client tente de laisser un deuxième avis sur la même prestation | Action bloquée |
 | 31 | Un client tente de laisser un avis plus de 30 jours après la fin | Action bloquée |
 | 32 | Un utilisateur signale un avis inapproprié | Signalement enregistré, visible dans le back-office admin |
+| 32 bis | Un visiteur ouvre l'accueil après des prestations terminées, évaluées et des demandes traitées (#163) | Créateurs actifs, prestations terminées, note moyenne et délai moyen de réponse affichés sous l'accroche |
 
 ---
 
@@ -69,6 +70,7 @@ Ils couvrent les scénarios fonctionnels principaux décrits dans [fonctionnalit
 | 37 | Un créateur répond à toutes ses demandes en moins de 24 h | Badge « Réponse rapide » affiché sur son profil |
 | 38 | Un créateur a moins de 3 prestations terminées | Badge « Nouveau » affiché |
 | 39 | Un admin suspend un compte utilisateur | Utilisateur ne peut plus se connecter, profil retiré de la galerie |
+| 39 bis | Un admin ouvre le back-office (#52) | Comptes par rôle (dont suspendus), réservations par statut (un pack compte une réservation par créneau) et créateurs validés / en attente / refusés affichés |
 | 40 | On tente de supprimer une prestation liée à une réservation confirmée | Action bloquée, message d'erreur |
 
 ---

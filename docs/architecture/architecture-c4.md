@@ -200,17 +200,16 @@ Zoom sur la boîte **Backend** (`App: Spring Boot`), comme le niveau 3 « Publis
 | bookings | notifications | `publishEvent` : `BookingRequested`, `BookingConfirmed`, `BookingRefused`, `BookingExpired` |
 | catalog | creators | Lit les profils actifs et les albums |
 | catalog | offerings | Lit les prestations et catégories |
-| catalog | reputation | Lit les avis et la note moyenne |
-| catalog | bookings | Lit le nombre de prestations terminées (statistiques d'accueil) |
-| reputation | bookings | Vérifie que la prestation est terminée ; récupère délais de réponse et prestations terminées |
+| catalog | reputation | Lit les avis et la note moyenne ; chiffres de l'accueil (prestations terminées, note moyenne, délai de réponse) |
+| reputation | bookings | Écoute `BookingStatusChanged` : prestations terminées (avis), demandes et réponses des créateurs (délai de réponse) |
 | moderation | reputation | Supprime un avis signalé |
 | moderation | creators | Supprime un média signalé |
-| admin | users / creators / offerings / bookings / moderation | Valide, suspend, gère les catégories, consulte les statistiques |
+| admin | users / creators / offerings / bookings / moderation / catalog | Valide, suspend, gère les catégories (`CategoryService` de `catalog`), consulte les statistiques |
 | notifications | users | Récupère l'adresse e-mail du destinataire |
 | notifications | Service d'envoi d'e-mails | Envoie un e-mail |
 | chaque module | Database | Lit et écrit dans (`JdbcClient`) |
 
-> Le graphe de dépendances est **sans cycle** : `users` ← `creators` ← `offerings` ← `bookings` ← `reputation` ← `moderation`, avec `admin` tout en haut. `catalog` dépend de `creators`, `offerings`, `reputation` et `bookings` ; aucun autre module ne dépend de `catalog`. `notifications` dépend de `bookings` (il écoute ses événements) et de `users` (pour l'e-mail) ; `bookings` ne connaît pas `notifications`.
+> Le graphe de dépendances est **sans cycle** : `users` ← `creators` ← `offerings` ← `bookings` ← `reputation` ← `moderation`, avec `admin` tout en haut. `catalog` dépend de `creators`, `offerings`, `reputation` et `bookings` ; seul `admin` dépend de `catalog` (gestion des catégories, #50). `notifications` dépend de `bookings` (il écoute ses événements) et de `users` (pour l'e-mail) ; `bookings` ne connaît pas `notifications`.
 
 > **3a — Modules du monolithe** : les 9 modules et leurs dépendances (appels d'API publique et `publishEvent`).
 >
@@ -238,7 +237,7 @@ Le cours présente le niveau 4 comme un diagramme de classes UML, généré depu
 |-------|-----------|------|
 | Controller | BookingController | Créer (simple ou pack), annuler, confirmer, refuser, marquer terminée, lister |
 | Service | BookingService | Statuts, anti-collision, atomicité du pack, promo, annulation tardive |
-| API (racine du module) | BookingApi | Porte d'entrée publique utilisée par `reputation` et `admin` |
+| API (racine du module) | BookingApi | Porte d'entrée publique : comptage des réservations par statut pour les statistiques d'`admin` (#52). `reputation` passe par l'événement `BookingStatusChanged` |
 | API (racine du module) | BookingConfirmed, BookingRequested… | Événements publiés (records) |
 | Scheduler | ExpirationScheduler | Passe en « Expirée » les demandes sans réponse depuis 7 jours et libère le créneau |
 | Repository | JdbcBookingRepository | Réservations et lignes de pack |

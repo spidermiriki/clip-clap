@@ -50,4 +50,9 @@ class UserApiImpl implements UserApi {
 		return repository.findEmails(userIds);
 	}
 
+	@Override
+	public Map<String, Long> countByRole() {
+		return repository.countByRole();
+	}
+
 }

@@ -13,6 +13,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 class ReviewRepository {
@@ -53,6 +54,7 @@ class ReviewRepository {
                 FROM reviewable_bookings rb
                 WHERE rb.client_id = :clientId
                   AND rb.completed_at >= :completedAfter
+                  AND rb.moderated_at IS NULL
                   AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.booking_id = rb.booking_id)
                 ORDER BY rb.completed_at DESC
                 """)
@@ -102,6 +104,27 @@ class ReviewRepository {
                 .update() == 1;
     }
 
+    boolean isModerated(long bookingId) {
+        return jdbc.sql("SELECT moderated_at IS NOT NULL FROM reviewable_bookings WHERE booking_id = :bookingId")
+                .param("bookingId", bookingId)
+                .query(Boolean.class)
+                .optional()
+                .orElse(false);
+    }
+
+    /** Supprime l'avis et marque sa réservation comme modérée (#48) ; faux si l'avis n'existe pas. */
+    boolean deleteByModeration(long reviewId, Instant moderatedAt) {
+        Optional<Long> bookingId = jdbc.sql("DELETE FROM reviews WHERE id = :id RETURNING booking_id")
+                .param("id", reviewId)
+                .query(Long.class)
+                .optional();
+        bookingId.ifPresent(id -> jdbc.sql("UPDATE reviewable_bookings SET moderated_at = :at WHERE booking_id = :id")
+                .param("at", toUtc(moderatedAt))
+                .param("id", id)
+                .update());
+        return bookingId.isPresent();
+    }
+
     /** Faux si l'avis n'existe pas ou a été écrit par un autre client. */
     boolean delete(long reviewId, long clientId) {
         return jdbc.sql("""
@@ -112,6 +135,24 @@ class ReviewRepository {
                 .param("id", reviewId)
                 .param("clientId", clientId)
                 .update() == 1;
+    }
+
+    long countCompleted() {
+        return jdbc.sql("SELECT COUNT(*) FROM reviewable_bookings").query(Long.class).single();
+    }
+
+    /** {@code null} sans aucun avis ; les avis des créateurs exclus (suspendus) ne comptent pas. */
+    Double averageRating(Set<Long> excludedCreatorIds) {
+        String sql = "SELECT AVG(r.rating) FROM reviews r JOIN reviewable_bookings rb ON rb.booking_id = r.booking_id";
+        var requete = excludedCreatorIds.isEmpty()
+                ? jdbc.sql(sql)
+                : jdbc.sql(sql + " WHERE rb.creator_id NOT IN (:excluded)").param("excluded", excludedCreatorIds);
+        return requete
+                .query((rs, n) -> {
+                    double moyenne = rs.getDouble(1);
+                    return rs.wasNull() ? null : moyenne;
+                })
+                .list().get(0);
     }
 
     Optional<Review> findById(long reviewId) {
