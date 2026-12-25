@@ -30,3 +30,22 @@ export async function listReportedContents(token) {
   const res = await fetch(apiUrl('/api/admin/reports'), { headers: headers(token) })
   return handleResponse(res, 'Impossible de charger les contenus signalés.')
 }
+
+async function traiter(targetType, targetId, action, token, fallback) {
+  const res = await fetch(apiUrl(`/api/admin/reports/${targetType}/${targetId}/${action}`), {
+    method: 'POST',
+    headers: headers(token),
+  })
+  if (!res.ok) throw { status: res.status, message: await readProblemMessage(res, fallback) }
+  return null
+}
+
+/** Back-office (#48, scénario 33) : supprime le contenu et clôture ses signalements. */
+export function deleteReportedContent(targetType, targetId, token) {
+  return traiter(targetType, targetId, 'delete-content', token, "Le contenu n'a pas pu être supprimé.")
+}
+
+/** Back-office (#48, scénario 34) : lève les signalements, le contenu est conservé. */
+export function dismissReports(targetType, targetId, token) {
+  return traiter(targetType, targetId, 'dismiss', token, "Le signalement n'a pas pu être levé.")
+}

@@ -168,6 +168,38 @@ class ReviewControllerTest {
                 .expectStatus().isEqualTo(409);
     }
 
+    // ── Avis supprimé par la modération (#48) ────────────────────────────────
+
+    @Test
+    @WithMockUser(username = CLIENT)
+    void avisSupprimeParLaModeration_nouvelAvisRefuse409EtPlusProposeAEvaluer() {
+        long creator = insertCreator("creator@reviews.test", "sub-creator-mod1");
+        long clientId = insertUser("client@reviews.test", CLIENT, "CLIENT");
+        long bookingId = insertTerminee(creator, clientId, MAINTENANT.minus(Duration.ofDays(1)));
+        long reviewId = service.creer(clientId, new ReviewCommand(bookingId, 1, "Avis injurieux")).id();
+
+        service.deleteReviewByModeration(reviewId);
+
+        assertThat(service.findCreatorReviews(creator).count()).isZero();
+        client.post().uri("/api/reviews")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"bookingId\":" + bookingId + ",\"rating\":3,\"comment\":\"Nouvel essai\"}")
+                .exchange()
+                .expectStatus().isEqualTo(409)
+                .expectBody().jsonPath("$.title").isEqualTo("Avis supprimé par la modération");
+        client.get().uri("/api/reviews/mine")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.reviews.length()").isEqualTo(0)
+                .jsonPath("$.reviewable.length()").isEqualTo(0);
+    }
+
+    @Test
+    void suppressionParLaModeration_avisInexistant_sansEffet() {
+        service.deleteReviewByModeration(999_999L);
+    }
+
     // ── Scénario 31 : délai de 30 jours ─────────────────────────────────────
 
     @Test

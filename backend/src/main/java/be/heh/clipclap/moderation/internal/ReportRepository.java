@@ -50,11 +50,36 @@ class ReportRepository {
                 .single() > 0;
     }
 
-    /** Du contenu le plus récemment signalé au plus ancien ; dans chaque groupe, motifs du plus récent au plus ancien. */
+    /** Clôture les signalements ouverts d'un contenu (#48) ; renvoie leur nombre. */
+    int resolveOpen(String targetType, long targetId, String resolution, long adminId) {
+        return jdbc.sql("""
+                UPDATE reports SET resolved_at = now(), resolution = :resolution, resolved_by = :adminId
+                WHERE target_type = :targetType AND target_id = :targetId AND resolved_at IS NULL
+                """)
+                .param("resolution", resolution)
+                .param("adminId", adminId)
+                .param("targetType", targetType)
+                .param("targetId", targetId)
+                .update();
+    }
+
+    boolean hasOpen(String targetType, long targetId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM reports
+                WHERE target_type = :targetType AND target_id = :targetId AND resolved_at IS NULL
+                """)
+                .param("targetType", targetType)
+                .param("targetId", targetId)
+                .query(Long.class)
+                .single() > 0;
+    }
+
+    /** Signalements ouverts, du contenu le plus récemment signalé au plus ancien ; dans chaque groupe, motifs du plus récent au plus ancien. */
     List<Group> findGroups() {
         record Row(String targetType, long targetId, String reason, Instant createdAt) {}
         List<Row> rows = jdbc.sql("""
                 SELECT target_type, target_id, reason, created_at FROM reports
+                WHERE resolved_at IS NULL
                 ORDER BY MAX(created_at) OVER (PARTITION BY target_type, target_id) DESC,
                          target_type, target_id, created_at DESC, id DESC
                 """)

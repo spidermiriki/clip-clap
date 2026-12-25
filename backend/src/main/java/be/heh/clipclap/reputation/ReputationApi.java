@@ -36,4 +36,10 @@ public interface ReputationApi {
      * @return l'avis tel qu'affiché sur le profil public, vide s'il n'existe pas (ou plus)
      */
     Optional<PublicReview> findReview(long reviewId);
+
+    /**
+     * Supprime un avis signalé, à la demande de l'administrateur (#48). Le client ne peut plus laisser
+     * d'avis sur cette réservation, même dans les 30 jours. Sans effet si l'avis n'existe plus.
+     */
+    void deleteReviewByModeration(long reviewId);
 }
