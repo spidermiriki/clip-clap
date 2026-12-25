@@ -72,3 +72,24 @@ export async function deleteCategory(id, token) {
   const res = await fetch(apiUrl(`/api/admin/categories/${id}`), { method: 'DELETE', headers: headers(token) })
   if (!res.ok) throw { status: res.status, message: await readProblemMessage(res, 'Impossible de supprimer cette catégorie.') }
 }
+
+// Comptes utilisateurs (#174, scénario 39)
+
+/** Tous les comptes : [{ id, email, role, suspended, createdAt }], du plus récent au plus ancien. */
+export async function listUsers(token) {
+  const res = await fetch(apiUrl('/api/admin/users'), { headers: headers(token) })
+  return handleResponse(res, 'Impossible de charger les comptes.')
+}
+
+async function changerSuspension(id, action, fallback, token) {
+  const res = await fetch(apiUrl(`/api/admin/users/${id}/${action}`), { method: 'POST', headers: headers(token) })
+  if (!res.ok) throw { status: res.status, message: await readProblemMessage(res, fallback) }
+}
+
+export function suspendUser(id, token) {
+  return changerSuspension(id, 'suspend', 'Impossible de suspendre ce compte.', token)
+}
+
+export function reactivateUser(id, token) {
+  return changerSuspension(id, 'reactivate', 'Impossible de réactiver ce compte.', token)
+}
