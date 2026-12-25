@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS categories (
     id   SERIAL       PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE
 );
+-- Gérées par l'administrateur (#50) : « Mariage » et « mariage » ne peuvent pas coexister
+CREATE UNIQUE INDEX IF NOT EXISTS uq_categories_name_lower ON categories (lower(name));
 
 -- Module creators
 CREATE TABLE IF NOT EXISTS creator_profiles (

@@ -204,12 +204,12 @@ Zoom sur la boîte **Backend** (`App: Spring Boot`), comme le niveau 3 « Publis
 | reputation | bookings | Écoute `BookingStatusChanged` : prestations terminées (avis), demandes et réponses des créateurs (délai de réponse) |
 | moderation | reputation | Supprime un avis signalé |
 | moderation | creators | Supprime un média signalé |
-| admin | users / creators / offerings / bookings / moderation | Valide, suspend, gère les catégories, consulte les statistiques |
+| admin | users / creators / offerings / bookings / moderation / catalog | Valide, suspend, gère les catégories (`CategoryService` de `catalog`), consulte les statistiques |
 | notifications | users | Récupère l'adresse e-mail du destinataire |
 | notifications | Service d'envoi d'e-mails | Envoie un e-mail |
 | chaque module | Database | Lit et écrit dans (`JdbcClient`) |
 
-> Le graphe de dépendances est **sans cycle** : `users` ← `creators` ← `offerings` ← `bookings` ← `reputation` ← `moderation`, avec `admin` tout en haut. `catalog` dépend de `creators`, `offerings`, `reputation` et `bookings` ; aucun autre module ne dépend de `catalog`. `notifications` dépend de `bookings` (il écoute ses événements) et de `users` (pour l'e-mail) ; `bookings` ne connaît pas `notifications`.
+> Le graphe de dépendances est **sans cycle** : `users` ← `creators` ← `offerings` ← `bookings` ← `reputation` ← `moderation`, avec `admin` tout en haut. `catalog` dépend de `creators`, `offerings`, `reputation` et `bookings` ; seul `admin` dépend de `catalog` (gestion des catégories, #50). `notifications` dépend de `bookings` (il écoute ses événements) et de `users` (pour l'e-mail) ; `bookings` ne connaît pas `notifications`.
 
 > **3a — Modules du monolithe** : les 9 modules et leurs dépendances (appels d'API publique et `publishEvent`).
 >

@@ -1,4 +1,4 @@
-// Module API — back-office administrateur : validation des comptes créateurs (#33)
+// Module API — back-office administrateur : validation des comptes créateurs (#33), catégories (#50)
 
 import { apiUrl } from './baseUrl'
 import { readProblemMessage } from './problemDetail'
@@ -32,4 +32,34 @@ export async function rejectCreator(userId, reason, token) {
     body: JSON.stringify({ reason }),
   })
   return handleResponse(res, 'Impossible de refuser ce compte.')
+}
+
+// Catégories de prestation (#50, scénario 35)
+
+export async function listAdminCategories(token) {
+  const res = await fetch(apiUrl('/api/admin/categories'), { headers: headers(token) })
+  return handleResponse(res, 'Impossible de charger les catégories.')
+}
+
+export async function createCategory(name, token) {
+  const res = await fetch(apiUrl('/api/admin/categories'), {
+    method: 'POST',
+    headers: headers(token, true),
+    body: JSON.stringify({ name }),
+  })
+  return handleResponse(res, "Impossible d'ajouter cette catégorie.")
+}
+
+export async function renameCategory(id, name, token) {
+  const res = await fetch(apiUrl(`/api/admin/categories/${id}`), {
+    method: 'PUT',
+    headers: headers(token, true),
+    body: JSON.stringify({ name }),
+  })
+  return handleResponse(res, 'Impossible de renommer cette catégorie.')
+}
+
+export async function deleteCategory(id, token) {
+  const res = await fetch(apiUrl(`/api/admin/categories/${id}`), { method: 'DELETE', headers: headers(token) })
+  if (!res.ok) throw { status: res.status, message: await readProblemMessage(res, 'Impossible de supprimer cette catégorie.') }
 }
