@@ -5,6 +5,9 @@ import { getJson } from './api'
 import './App.css'
 import { roleFromProfile } from './auth/role'
 
+/** Titre du ProblemDetail renvoyé par le module users pour un compte suspendu (contrat de #174). */
+const TITRE_COMPTE_SUSPENDU = 'Compte suspendu'
+
 // Mise en page commune : navigation et connexion/déconnexion (#11). Le design complet des
 // écrans et la protection des routes par rôle arrivent avec #16.
 function App() {
@@ -17,12 +20,20 @@ function App() {
   const aSynchroniser = auth.isAuthenticated && Boolean(sub) && Boolean(token)
   const subDemande = useRef(null)
   const [subSynchronise, setSubSynchronise] = useState(null)
+  // Compte suspendu par l'administrateur (#174) : /api/users/me répond 403 « Compte suspendu »
+  const [subSuspendu, setSubSuspendu] = useState(null)
 
   useEffect(() => {
     if (!aSynchroniser || subDemande.current === sub) return
     subDemande.current = sub
     getJson('/api/users/me', token)
-      .catch((err) => console.error('Création du compte local impossible (GET /api/users/me) :', err))
+      .catch((err) => {
+        if (err?.status === 403 && err.title === TITRE_COMPTE_SUSPENDU) {
+          setSubSuspendu(sub)
+        } else {
+          console.error('Création du compte local impossible (GET /api/users/me) :', err)
+        }
+      })
       .finally(() => setSubSynchronise(sub))
   }, [aSynchroniser, sub, token])
 
@@ -32,6 +43,19 @@ function App() {
 
   if (auth.isLoading) {
     return <main className="auth-page"><p>Chargement…</p></main>
+  }
+
+  if (aSynchroniser && subSuspendu === sub) {
+    return (
+      <main className="auth-page">
+        <h1>Votre compte est suspendu</h1>
+        <p>
+          Un administrateur a suspendu votre compte : vous ne pouvez plus utiliser Clic &amp; Clap pour le moment.
+          Vos données sont conservées et redeviendront accessibles si le compte est réactivé.
+        </p>
+        <button type="button" onClick={() => auth.signoutRedirect()}>Se déconnecter</button>
+      </main>
+    )
   }
 
   if (auth.error) {
