@@ -77,45 +77,57 @@ Ils couvrent les scénarios fonctionnels principaux décrits dans [fonctionnalit
 
 ## Tests automatisés
 
-Dépendance Gradle à ajouter : `testImplementation 'org.springframework.modulith:spring-modulith-starter-test'`.
+Correspondance entre chaque scénario et les tests qui le vérifient (audit du 25/12/2026, #175). Les classes backend sont dans `backend/src/test` (JUnit, Testcontainers, RestTestClient) ; les fichiers frontend dans `frontend/src` (Vitest, Testing Library). « — » : pas de test de ce côté.
 
-### Dès v0.1 — Structure modulaire
+| # | Tests backend | Tests frontend | Remarque |
+|---|---------------|----------------|----------|
+| 1 | `UserControllerIT` (`choisirRole_nouvelInscritClient…`, `me_premiereConnexionAvecRole…`) | `App.test`, `ProtectedRoute.test`, `role.test` | Inscription elle-même chez Zitadel |
+| 2 | `UserControllerIT` (`choisirRole_nouvelInscritCreateur…`) ; `CreatorControllerTest` | `App.navigation.test` | |
+| 3 | `UserControllerIT` (`me_tokenInvalide_renvoie401`) | — | Manuel : identifiants vérifiés par Zitadel |
+| 4 | `CreatorControllerTest`, `CreatorProfileServiceImplTest` ; `GalleryControllerTest` (profil public) | `MonProfilCreateur.test`, `MonProfilCreateur.categories.test` | |
+| 5 | `AlbumControllerTest` (`scenario5_…`), `AlbumServiceImplTest` | `MesAlbums.test` | Upload vers Cloudinary simulé |
+| 6 | `GalleryControllerTest` (`getCreators_…`) | `Galerie.test` | |
+| 7 | `GalleryControllerTest`, `AdminCategoryControllerTest`, `DemoDataIT` (`?categoryId=`) | `Galerie.test`, `catalog.test` | |
+| 8 | `GalleryControllerTest` (`getCreators_filtresVilleEtPaysCombines`) | `Galerie.test`, `catalog.test` | |
+| 9 | `GalleryControllerTest` (`getCreatorProfile_…`) | `ProfilPublic.test` | |
+| 10, 11 | `OfferingControllerTest`, `OfferingApiTest` | `MesPrestations.test`, `ProfilPublic.test` | |
+| 12 | `AvailabilityControllerTest`, `AvailabilityApiTest` | `MesDisponibilites.test` | |
+| 13 | `AvailabilityControllerTest`, `AvailabilityApiTest` (`preavis_…`) | `MesDisponibilites.test` | |
+| 14 | `BookingControllerTest` (`creer_…`), `BookingServiceImplTest` | `Reservation.test` | |
+| 15 | `ConfirmationRetireLeCreneauIT`, `BookingControllerTest` (`accept_…`), `BookingServiceImplTest` (`accepter_…`) | `TableauDeBord.test` | Créneau retiré : tous modules réels (#175) |
+| 16 | `ConfirmationRetireLeCreneauIT`, `BookingServiceImplTest` (`creer_creneauLibereApresRefus…`) | `TableauDeBord.test` | |
+| 17 | `BookingControllerTest` (`cancel_…PlusDe48h…`), `BookingServiceImplTest` (`annuler_libereLeCreneau…`) | `MesReservations.test` | |
+| 18 | `BookingControllerTest` (`cancel_moinsDe48h…`, `creatorBookings_apresUneAnnulationTardive…`) | `MesReservations.test`, `TableauDeBord.test` | |
+| 19 | `BookingExpirationTest`, `BookingControllerTest` (`detail_apresExpirationAutomatique…`) | — | Horloge figée |
+| 20 | `BookingCompletionTest`, `BookingCompletionListenerTest` | `TableauDeBord.test`, `AvisClient.test` | |
+| 21 | `BookingServiceImplConcurrenceTest` | `Reservation.test` (409) | Index unique `uq_bookings_slot_active` |
+| 22 | `BookingControllerTest` (`creer_createurReserveSaProprePrestation…`) | `Reservation.test`, `ProfilPublic.test` | |
+| 23, 24 | `AdminCreatorControllerTest` (`scenario23_…`, `scenario24_…`) | `BackOffice.test` | |
+| 25, 26 | `PackDiscountTest`, `BookingServiceImplTest` | `ReservationPack.test`, `promoPack.test` | |
+| 27 | `BookingPackAtomiciteIT` | `ReservationPack.test` (refus du backend) | |
+| 28 à 31 | `ReviewControllerTest` (une section par scénario) | `AvisClient.test`, `ProfilPublic.test` | Horloge figée pour les 30 jours |
+| 32 | `ReportControllerTest` | `BoutonSignaler.test`, `SignalementsAdmin.test`, `ProfilPublic.test` | |
+| 32 bis | `GalleryControllerTest` (`getStats_…`), `BookingResponseListenerTest` | `StatsAccueil.test` | |
+| 33, 34 | `ReportControllerTest` (`scenario33_…`, `scenario34_…`), `AlbumControllerTest`, `ReviewControllerTest` | `SignalementsAdmin.test` | |
+| 35 | `AdminCategoryControllerTest` | `CategoriesAdmin.test` | |
+| 36 à 38 | — | — | Badges : #51, en revue (#173) |
+| 39 | — | — | Fonctionnalité à venir : #174 |
+| 39 bis | `AdminStatsControllerTest` | `StatistiquesAdmin.test`, `BackOffice.test` | |
+| 40 | `OfferingControllerTest` (section « Scénario 40 ») ; `BookingForeignKeysTest` (prestation d'une réservation refusée : suppression permise) | `MesPrestations.test` | |
 
-| Classe de test | Type | Ce qu'elle vérifie |
-|----------------|------|---------------------|
-| `ModularityTests` | `ApplicationModules.verify()` | Aucun cycle entre modules, visibilité `internal` respectée |
-| `AuthControllerTest` | `@WebMvcTest(AuthController.class)` + Mockito | Inscription retourne 201, mauvais identifiants retournent 401 |
-| `GalleryControllerTest` | `@WebMvcTest(GalleryController.class)` + Mockito | GET `/api/gallery` retourne la liste ; filtre par pays filtre les résultats |
-| `JdbcUserRepositoryTest` | `@JdbcTest` + Testcontainers (`postgres:17-alpine`) | `save` puis `findByEmail` retourne l'utilisateur ; email dupliqué lève une exception |
-
-### Dès v0.2 — Événements de réservation
-
-| Classe de test | Type | Ce qu'elle vérifie |
-|----------------|------|---------------------|
-| `BookingControllerTest` | `@WebMvcTest(BookingController.class)` + Mockito | POST `/api/bookings` retourne 201 ; créneau déjà pris retourne 409 |
-| `JdbcBookingRepositoryTest` | `@JdbcTest` + Testcontainers | `save` et `findById` ; deux inserts sur le même créneau violent la contrainte d'unicité |
-| `BookingEventsTest` | `@ApplicationModuleTest` + `Scenario` / `PublishedEvents` | Confirmer une réservation publie `BookingConfirmed` ; `BookingEventListener` reçoit l'événement |
-
-**Exemple de test d'événement :**
-
-```java
-@ApplicationModuleTest
-class BookingEventsTest {
-
-    @Test
-    void confirmingBookingPublishesEvent(Scenario scenario) {
-        scenario.stimulate(bookings -> bookings.confirm(42L))
-                .andWaitForEventOfType(BookingConfirmed.class)
-                .toArriveAndVerify(event -> assertThat(event.bookingId()).isEqualTo(42L));
-    }
-}
-```
+**Tests de structure et d'infrastructure** :
+- `ModularityTests` : `ApplicationModules.verify()`, aucun cycle entre modules et aucun accès aux packages `internal` d'un autre module ;
+- `CorsIT` : CORS entre le frontend (Vercel) et l'API (Render), y compris sur les routes protégées ;
+- `ActuatorHealthIT` : `/actuator/health` répond sans authentification ;
+- `DemoDataIT` : les données de démonstration se rejouent sans doublon et apparaissent dans la galerie, les filtres et les profils ;
+- `ReservationSansRoleDansLeJetonIT` : de bout en bout, un client dont le rôle n'est pas dans le jeton mais dans `userinfo` voit son compte créé, puis réserve (#146) ;
+- `BookingSlotUsageCheckerTest` : un créneau lié à une réservation en attente ou confirmée ne peut pas être supprimé.
 
 ---
 
 ## Notes
 
-- Les tests manuels (scénarios 1–40) sont réalisés sur l'environnement déployé en ligne à la fin de chaque release.
-- Les tests automatisés couvrent les cas critiques (anti-collision, événements, structure modulaire). Ils sont écrits en même temps que le code, lancés avec `./gradlew test` (dans `backend/`) et exécutés en CI à chaque pull request vers `main`.
+- Les tests manuels (scénarios 1 à 40, dont 32 bis et 39 bis) sont réalisés sur l'environnement déployé en ligne à la fin de chaque release.
+- Les tests automatisés couvrent tous les scénarios sauf le 3 (Zitadel) et ceux encore en cours (voir le tableau). Ils sont écrits en même temps que le code, lancés avec `./gradlew test` (dans `backend/`) et exécutés en CI à chaque pull request vers `main`.
 - Outils : **JUnit** (tests unitaires), **Mockito** (stubs et mocks), **RestTestClient** (contrôleurs REST), **Spring Modulith** (`ModularityTests` et `@ApplicationModuleTest`), **Testcontainers** (PostgreSQL).
 - Les tests qui ont besoin de la base importent `TestcontainersConfiguration` (`@Import(TestcontainersConfiguration.class)`) : chaque lancement démarre une base `postgres:17-alpine` jetable, la même image que `compose.yaml`, indépendante de la base locale. Seul Docker doit être lancé.
