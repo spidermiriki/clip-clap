@@ -388,7 +388,7 @@ Les avis et notes des clients (#45), affichés sur le profil public du créateur
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, défaut `now()` ; doit tomber dans les 30 jours après `completed_at` |
 | `updated_at` | `TIMESTAMPTZ` | `NULL` tant que l'avis n'a pas été modifié ; un avis reste modifiable et supprimable par son auteur après les 30 jours |
 
-> **Badges (#51)** : aucune table. Ils sont recalculés à chaque lecture du profil public à partir de `reviewable_bookings` (« Nouveau » : moins de 3 prestations terminées, un pack comptant une prestation par créneau) et de `reviews` (« Top créateur » : au moins 10 avis et une moyenne exacte, non arrondie, d'au moins 4,5).
+> **Badges (#51)** : aucune table. Ils sont recalculés à chaque lecture du profil public à partir de `reviewable_bookings` (« Nouveau » : moins de 3 prestations terminées, un pack comptant une prestation par créneau) de `reviews` (« Top créateur » : au moins 10 avis et une moyenne exacte, non arrondie, d'au moins 4,5) et de `booking_responses` (« Réponse rapide » : délai moyen strictement inférieur à 24 h, mesuré comme celui de l'accueil, sur les demandes confirmées ou refusées).
 
 ### `reports` — module `moderation`
 
