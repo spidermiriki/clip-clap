@@ -11,7 +11,7 @@ La page d'accueil affiche quatre indicateurs calculés en temps réel à partir 
 | Nombre de créateurs actifs | Comptes créateurs validés et non suspendus |
 | Nombre de prestations terminées | Réservations au statut « Terminée » |
 | Note moyenne globale | Moyenne de toutes les notes des avis publiés |
-| Délai de livraison moyen | Délai moyen de réponse des créateurs aux demandes |
+| Délai moyen de réponse | Délai moyen de réponse des créateurs aux demandes |
 
 Ces valeurs ne sont pas codées en dur ; elles sont agrégées par le module `catalog`.
 
