@@ -54,6 +54,15 @@ describe('ProfilPublic (#17)', () => {
     expect(screen.getByText('Hainaut, Bruxelles')).toBeInTheDocument()
   })
 
+  it('affiche les badges du créateur sous son nom (#51)', async () => {
+    vi.mocked(getCreatorProfile).mockResolvedValue({ ...PROFIL, badges: ['NOUVEAU', 'REPONSE_RAPIDE'] })
+    renderProfil('/createurs/3')
+
+    const badges = await screen.findByRole('list', { name: 'Badges' })
+    expect(badges).toHaveTextContent('Nouveau')
+    expect(badges).toHaveTextContent('Réponse rapide')
+  })
+
   it('propose un lien « Réserver » vers la page de réservation (#29)', async () => {
     vi.mocked(getCreatorProfile).mockResolvedValue(PROFIL)
     renderProfil('/createurs/3')

@@ -4,6 +4,7 @@ import { useAuth } from 'react-oidc-context'
 import { getCategories, getCreatorProfile } from '../api/catalog'
 import { getMyProfile } from '../api/creators'
 import { roleFromProfile } from '../auth/role'
+import Badges from '../components/Badges'
 import BoutonSignaler from '../components/BoutonSignaler'
 import { formatDuree, formatPrix } from '../format'
 import styles from './ProfilPublic.module.css'
@@ -120,6 +121,7 @@ export default function ProfilPublic() {
               {NOTE.format(avis.averageRating)} / 5 · {avis.count} avis
             </p>
           )}
+          <Badges badges={profile.badges} />
         </div>
       </header>
 
