@@ -8,7 +8,7 @@
 | **v0.1 (MVP)** | S2 à S4 | Authentification et rôles, profil créateur avec pays et zones, albums et photos, galerie avec filtres | S4 |
 | **v0.2** | S5 à S7 | Prestations à prix fixe, agenda et disponibilités, réservation d'un créneau sans collision, statuts, tableaux de bord, validation des créateurs, annulation et expiration automatique | S7 |
 | **v0.3** | S8 à S9 | Réservation multiple avec total et promo dégressive, options payantes, avis et notes | S9 |
-| **v1.0** | S10 à S11 | Modération et signalement, gestion des catégories, badges automatiques, tests complets, documentation finale | S11 |
+| **v1.0** | S10 à S11 | Modération et signalement, gestion des catégories, badges automatiques, statistiques admin, suspension des comptes, tests complets, documentation finale | S11 |
 | **Bonus** (si le temps le permet) | — | Favoris, vidéos par lien, recherche avancée | — |
 
 ---
@@ -113,7 +113,9 @@
 **Objectif :** Version finale prête pour la livraison.
 
 > **État au 25/12/2026.** Les cases cochées sont mergées dans `main` (issue, puis PR entre parenthèses).
-> En revue : badges automatiques (#51, PR #173).
+> En revue : badges automatiques (#51, PR #173), documentation finale (#178, PR #180).
+> En cours : tests complets (#175, PR #176, attend #173), suspension des comptes (#174, PR #177, attend l'API du module `users`).
+> À faire : tableau de bord créateur (#179, après #173).
 
 #### Séance 10
 - [x] **(Francisco)** API de traitement des signalements (module `moderation`) et boutons du back-office : supprimer le contenu ou lever le signalement (#48, PR #170 ; l'écran séparé #49 a été fermé)
@@ -122,9 +124,11 @@
 - [x] **(Francisco)** Statistiques admin (nombre d'utilisateurs par rôle, réservations par statut, créateurs validés / en attente) (#52, PR #172)
 
 #### Séance 11
-- [ ] Tests complets
+- [ ] **(Gedeon + Francisco)** Suspension et réactivation d'un compte : API du module `users` (Gedeon), écran et routes du back-office (Francisco) (#174, PR #177 en cours) — scénario 39
+- [ ] **(Francisco)** Note, avis et délai de réponse sur le tableau de bord créateur (#179)
+- [ ] Tests complets : chaque scénario de [tests.md](tests.md) relié à ses tests automatisés (#175, PR #176 en cours)
 - [ ] Corrections de bugs
-- [ ] Documentation finale mise à jour
+- [ ] Documentation finale mise à jour, alignée sur le code (#178, PR #180 en revue)
 - [ ] **Déploiement v1.0 + validation finale**
 
 ---
@@ -145,15 +149,14 @@ Le travail est réparti **par module** du monolithe modulaire : chaque module a 
 
 | Module | Responsable | Contenu |
 |--------|-------------|---------|
-| `users` | Dassi Kouam Gedeon | Inscription, connexion, rôles, sécurité |
+| `users` | Dassi Kouam Gedeon | Inscription, connexion, rôles, sécurité, suspension des comptes |
 | `bookings` | Dassi Kouam Gedeon | Réservation simple et multiple, total et promo, acceptation et refus, anti-collision, annulation, expiration, statut Terminée, journal des changements de statut |
 | `reputation` | Derouck Arredondo Francisco Homero | Avis, notes, badges automatiques |
 | `moderation` | Derouck Arredondo Francisco Homero | Signalements des avis et des médias |
 | `creators` | Derouck Arredondo Francisco Homero | Profil créateur (bio, pays, zones), albums, upload des médias, statut de validation |
 | `offerings` | Derouck Arredondo Francisco Homero | Prestations à prix fixe, options payantes, agenda, disponibilités, préavis minimum, marge entre rendez-vous |
 | `catalog` | Derouck Arredondo Francisco Homero | Galerie publique, filtres, gestion des catégories |
-| `admin` | Derouck Arredondo Francisco Homero | Back-office : validation des créateurs, écran de traitement des signalements, statistiques |
-| `notifications` | Derouck Arredondo Francisco Homero | Réactions aux événements publiés par les autres modules |
+| `admin` | Derouck Arredondo Francisco Homero | Back-office : validation des créateurs, traitement des signalements, catégories, statistiques, suspension des comptes |
 
 **Pages frontend (wireframes)** : Gedeon — 02, 03, 05, 06, 09 ; Francisco — 01, 04, 07, 08, 10, 11, 12.
 
@@ -194,3 +197,4 @@ Le travail est réparti **par module** du monolithe modulaire : chaque module a 
 | 2026-12-13 | v0.2 | **Fonctionnalités de la v0.2 terminées** (#31 à #38, plus la correction #146, l'annulation tardive côté créateur #152 et le refactoring #127, PR #155) ; livraison suivie dans #40, tag `v0.2` après les tests sur le déploiement | #127 devait passer en v0.3, mais #155 a été mergée avant le tag (voir le problème 24 du [journal des problèmes](journal-problemes.md)) : elle fait donc partie de la v0.2 |
 | 2026-12-23 | v0.3 | **Fonctionnalités de la v0.3 mergées ou en revue** : packs (#41, #43, #44), avis (#45), signalements (#46), statistiques de l'accueil (#76, complétées par #163) ; livraison suivie dans #47 | Base de production passée de Render à Neon après l'expiration de la base gratuite de Render |
 | 2026-12-25 | v1.0 | **Badges automatiques** (#51) attribués à Francisco, responsable du module `reputation` (la ligne de la séance 10 indiquait Gedeon) ; **statistiques admin** (#52) rouvertes, car fermées le 03/12 sans PR alors que la fonctionnalité n'existait pas | Faire correspondre le plan au tableau des modules et à l'assignation des issues |
+| 2026-12-25 | v1.0 | **Module `notifications` retiré** (#178) : il ne contenait que `package-info.java`, aucune fonctionnalité n'en dépendait, et le service d'e-mails sort du périmètre. Ajouts à la séance 11 : suspension des comptes (#174), tableau de bord créateur (#179), tests complets (#175) et documentation finale (#178) | Audit du 25/12 : scénario 39 sans fonctionnalité, « Note — » codée en dur sur le tableau de bord, documentation en retard sur le code |
