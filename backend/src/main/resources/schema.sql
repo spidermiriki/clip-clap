@@ -214,6 +214,16 @@ CREATE TABLE IF NOT EXISTS reviews (
     updated_at TIMESTAMPTZ
 );
 
+-- Délai de réponse des créateurs (#163), alimenté par BookingStatusChanged comme les avis :
+-- requested_at à la création de la demande, responded_at à la confirmation ou au refus du créateur.
+-- Une expiration ou une annulation par le client n'est pas une réponse (responded_at reste NULL).
+CREATE TABLE IF NOT EXISTS booking_responses (
+    booking_id   BIGINT      PRIMARY KEY REFERENCES bookings (id) ON DELETE CASCADE,
+    creator_id   BIGINT      NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    requested_at TIMESTAMPTZ NOT NULL,
+    responded_at TIMESTAMPTZ
+);
+
 -- Module moderation (v0.3)
 -- Signalements d'un média ou d'un avis (#46). Pas de clé étrangère vers la cible, dont la table
 -- dépend du type : son existence est vérifiée par l'API publique du module concerné.
