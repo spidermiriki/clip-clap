@@ -23,6 +23,8 @@ class BadgeService implements BadgeApi {
     static final long TOP_MIN_AVIS = 10;
     /** … et une note moyenne d'au moins cette valeur. */
     static final BigDecimal TOP_NOTE_MIN = new BigDecimal("4.5");
+    /** « Réponse rapide » : délai moyen strictement inférieur à ce nombre d'heures. */
+    static final double REPONSE_RAPIDE_MAX_HEURES = 24;
 
     private final BadgeRepository badges;
 
@@ -39,6 +41,11 @@ class BadgeService implements BadgeApi {
         BadgeRepository.ReviewStats avis = badges.reviewStats(creatorId);
         if (avis.count() >= TOP_MIN_AVIS && avis.average().compareTo(TOP_NOTE_MIN) >= 0) {
             result.add(Badge.TOP_CREATEUR);
+        }
+        // Sans aucune demande traitée, pas de délai moyen, donc pas de badge
+        Double delai = badges.averageResponseHours(creatorId);
+        if (delai != null && delai < REPONSE_RAPIDE_MAX_HEURES) {
+            result.add(Badge.REPONSE_RAPIDE);
         }
         return result;
     }

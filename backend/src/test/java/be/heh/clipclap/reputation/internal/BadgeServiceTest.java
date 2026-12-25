@@ -12,11 +12,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Badges automatiques (#51, scénarios 36 et 38), autour de chaque seuil. */
+/** Badges automatiques (#51, scénarios 36 à 38), autour de chaque seuil. */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
@@ -104,7 +105,78 @@ class BadgeServiceTest {
         assertThat(badgeApi.findBadges(createur)).isEmpty();
     }
 
+    // ── Réponse rapide (scénario 37) ────────────────────────────────────────
+
+    @Test
+    void delaiMoyenSousVingtQuatreHeures_estReponseRapide() {
+        // (2 h + 40 h + 20 h) / 3 ≈ 20,7 h : une réponse lente n'empêche pas le badge
+        reponse(Duration.ofHours(2));
+        reponse(Duration.ofHours(40));
+        reponse(Duration.ofHours(20));
+
+        assertThat(badgeApi.findBadges(createur)).containsExactly(Badge.NOUVEAU, Badge.REPONSE_RAPIDE);
+    }
+
+    @Test
+    void delaiMoyenDeVingtQuatreHeures_nEstPasReponseRapide() {
+        reponse(Duration.ofHours(23));
+        reponse(Duration.ofHours(25));
+
+        assertThat(badgeApi.findBadges(createur)).containsExactly(Badge.NOUVEAU);
+    }
+
+    @Test
+    void demandesSansReponse_neComptentPas() {
+        reponse(Duration.ofHours(1));
+        demandeSansReponse();
+        demandeSansReponse();
+
+        assertThat(badgeApi.findBadges(createur)).containsExactly(Badge.NOUVEAU, Badge.REPONSE_RAPIDE);
+    }
+
+    @Test
+    void aucuneDemandeTraitee_pasDeReponseRapide() {
+        demandeSansReponse();
+
+        assertThat(badgeApi.findBadges(createur)).containsExactly(Badge.NOUVEAU);
+    }
+
+    @Test
+    void topCreateurEtReponseRapide_dansLOrdreDeLEnum() {
+        // 10 prestations terminées : plus « Nouveau », il reste les deux autres badges, dans cet ordre
+        avis(10, 5);
+        reponse(Duration.ofHours(3));
+
+        assertThat(badgeApi.findBadges(createur)).containsExactly(Badge.TOP_CREATEUR, Badge.REPONSE_RAPIDE);
+    }
+
     // ── Outils ──────────────────────────────────────────────────────────────
+
+    private void reponse(Duration delai) {
+        Instant demande = Instant.parse("2027-01-10T08:00:00Z");
+        long booking = reservation("CONFIRMEE");
+        jdbc.sql("""
+                INSERT INTO booking_responses (booking_id, creator_id, requested_at, responded_at)
+                VALUES (:b, :creator, :requested, :responded)
+                """)
+                .param("b", booking).param("creator", createur)
+                .param("requested", Timestamp.from(demande)).param("responded", Timestamp.from(demande.plus(delai)))
+                .update();
+    }
+
+    private void demandeSansReponse() {
+        long booking = reservation("EN_ATTENTE");
+        jdbc.sql("INSERT INTO booking_responses (booking_id, creator_id, requested_at) VALUES (:b, :creator, :requested)")
+                .param("b", booking).param("creator", createur)
+                .param("requested", Timestamp.from(Instant.parse("2027-01-10T08:00:00Z")))
+                .update();
+    }
+
+    private long reservation(String statut) {
+        return jdbc.sql("INSERT INTO bookings (client_id, creator_id, status) VALUES (:client, :creator, :status) RETURNING id")
+                .param("client", client).param("creator", createur).param("status", statut)
+                .query(Long.class).single();
+    }
 
     /** Chaque avis porte sur sa propre prestation terminée (un avis par réservation). */
     private void avis(int nombre, int note) {

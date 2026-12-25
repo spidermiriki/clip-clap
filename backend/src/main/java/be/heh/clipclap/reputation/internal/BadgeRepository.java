@@ -25,6 +25,24 @@ class BadgeRepository {
                 .single();
     }
 
+    /**
+     * Délai moyen de réponse du créateur en heures (#51), même mesure que le délai moyen de
+     * l'accueil (#163) : demandes confirmées ou refusées seulement, {@code null} sans réponse.
+     */
+    Double averageResponseHours(long creatorId) {
+        return jdbc.sql("""
+                SELECT AVG(EXTRACT(EPOCH FROM (responded_at - requested_at))) / 3600.0
+                FROM booking_responses
+                WHERE creator_id = :creatorId AND responded_at IS NOT NULL
+                """)
+                .param("creatorId", creatorId)
+                .query((rs, n) -> {
+                    double heures = rs.getDouble(1);
+                    return rs.wasNull() ? null : heures;
+                })
+                .list().get(0);
+    }
+
     ReviewStats reviewStats(long creatorId) {
         return jdbc.sql("""
                 SELECT COUNT(*) AS total, AVG(r.rating) AS average
