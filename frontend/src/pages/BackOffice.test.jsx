@@ -8,6 +8,8 @@ import BackOffice from './BackOffice'
 const auth = vi.hoisted(() => ({ token: 'jeton' }))
 vi.mock('react-oidc-context', () => ({ useAuth: () => ({ user: { access_token: auth.token } }) }))
 vi.mock('../api/admin', () => ({
+  // Statistiques (#52) : couvertes par StatistiquesAdmin.test.jsx
+  getAdminStats: vi.fn(() => new Promise(() => {})),
   listPendingCreators: vi.fn(),
   validateCreator: vi.fn(),
   rejectCreator: vi.fn(),

@@ -12,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -124,6 +125,18 @@ class CreatorProfileRepository {
                 .param("status", status)
                 .query(CreatorProfileRepository::mapRow)
                 .list();
+    }
+
+    /** Nombre de profils par statut de validation (#52), chaque statut présent même à 0. */
+    Map<String, Long> countByValidationStatus() {
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (String status : List.of("PENDING", "VALIDATED", "REJECTED")) {
+            counts.put(status, 0L);
+        }
+        jdbc.sql("SELECT validation_status, COUNT(*) AS total FROM creator_profiles GROUP BY validation_status")
+                .query((rs, n) -> counts.put(rs.getString("validation_status"), rs.getLong("total")))
+                .list();
+        return counts;
     }
 
     /**

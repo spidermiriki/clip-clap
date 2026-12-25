@@ -14,6 +14,7 @@ import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -78,6 +79,11 @@ class CreatorProfileServiceImpl implements CreatorProfileService {
             throw new IllegalArgumentException("status doit valoir PENDING, VALIDATED ou REJECTED");
         }
         return repository.findByValidationStatus(statut);
+    }
+
+    @Override
+    public Map<String, Long> countByValidationStatus() {
+        return repository.countByValidationStatus();
     }
 
     @Override

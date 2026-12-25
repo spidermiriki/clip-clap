@@ -55,4 +55,11 @@ public interface UserApi {
 	 */
 	Map<Long, String> findEmails(Set<Long> userIds);
 
+	/**
+	 * Nombre de comptes par rôle (#52, statistiques du back-office), comptes suspendus compris.
+	 *
+	 * @return une entrée pour chaque rôle ({@code CLIENT}, {@code CREATOR}, {@code ADMIN}), 0 si aucun compte
+	 */
+	Map<String, Long> countByRole();
+
 }
