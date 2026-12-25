@@ -91,9 +91,8 @@
 ### v0.3 — Séances 8 à 9
 **Objectif :** Réservations avancées et réputation.
 
-> **État au 23/12/2026.** Les cases cochées sont mergées dans `main` (issue, puis PR entre parenthèses).
-> Encore en revue : #163 (statistiques de reputation, PR #164) et la fin de #138 (PR #168).
-> Reste ensuite la livraison (#47) : tests sur le déploiement (scénarios 25 à 32 bis), puis tag `v0.3`.
+> **État au 25/12/2026.** Toutes les fonctionnalités de la v0.3 sont mergées dans `main` (issue, puis PR entre parenthèses).
+> Reste la livraison (#47) : déploiement, tests sur le déploiement (scénarios 25 à 32 bis), puis tag `v0.3`.
 
 #### Séance 8
 - [x] **(Gedeon)** Réservation multiple : sélectionner plusieurs créneaux en une seule fois (#41, PR #157) ; marge entre les créneaux d'un pack et ordre d'insertion contre l'interblocage (PR #162)
@@ -104,8 +103,8 @@
 #### Séance 9
 - [x] **(Francisco)** Avis et notes (texte + note de 1 à 5, dans les 30 jours suivant le statut Terminée) (#45, PR #158)
 - [x] **(Francisco)** Bouton « Signaler » sur les avis et les médias, contenus signalés dans le back-office (#46, PR #159)
-- [ ] **(Francisco)** Statistiques publiques de la page d'accueil : créateurs actifs, prestations terminées, note moyenne, délai de réponse (#76, PR #160 pour les créateurs actifs ; #163, PR #164 en revue pour les trois autres chiffres)
-- [ ] **(Francisco et Gedeon)** Avertissements oxlint `set-state-in-effect` supprimés et règle passée en erreur (#138, PR #161, #165 ; PR #168 en revue)
+- [x] **(Francisco)** Statistiques publiques de la page d'accueil : créateurs actifs, prestations terminées, note moyenne, délai de réponse (#76, PR #160 pour les créateurs actifs ; #163, PR #164 pour les trois autres chiffres)
+- [x] **(Francisco et Gedeon)** Avertissements oxlint `set-state-in-effect` supprimés et règle passée en erreur (#138, PR #161, #165, #168)
 - [ ] **Déploiement v0.3 + tests** (#47)
 
 ---
@@ -113,11 +112,14 @@
 ### v1.0 — Séances 10 à 11
 **Objectif :** Version finale prête pour la livraison.
 
+> **État au 25/12/2026.** Les cases cochées sont mergées dans `main` (issue, puis PR entre parenthèses).
+> En revue : badges automatiques (#51, PR #173).
+
 #### Séance 10
-- [ ] **(Francisco)** API de traitement des signalements (module `moderation`) et boutons du back-office : supprimer le contenu ou lever le signalement (#48, PR #170 ; l'écran séparé #49 a été fermé)
-- [ ] **(Francisco)** Gestion des catégories de prestation
-- [ ] **(Gedeon)** Badges automatiques sur les profils créateurs (Nouveau, Top créateur, Réponse rapide)
-- [ ] **(Francisco)** Statistiques admin (nombre d'utilisateurs par rôle, réservations par statut, créateurs validés / en attente)
+- [x] **(Francisco)** API de traitement des signalements (module `moderation`) et boutons du back-office : supprimer le contenu ou lever le signalement (#48, PR #170 ; l'écran séparé #49 a été fermé)
+- [x] **(Francisco)** Gestion des catégories de prestation : ajout, renommage, suppression, nom unique sans tenir compte de la casse (#50, PR #171)
+- [ ] **(Francisco)** Badges automatiques sur les profils créateurs (Nouveau, Top créateur, Réponse rapide) (#51, PR #173 en revue)
+- [x] **(Francisco)** Statistiques admin (nombre d'utilisateurs par rôle, réservations par statut, créateurs validés / en attente) (#52, PR #172)
 
 #### Séance 11
 - [ ] Tests complets
@@ -191,3 +193,4 @@ Le travail est réparti **par module** du monolithe modulaire : chaque module a 
 | 2026-11-27 | v0.2 | Règles de travail : **pas de PR sans issue assignée** (avant de coder, vérifier l'assignation et qu'aucune branche ni PR de l'autre membre ne couvre déjà l'issue) ; **revue formelle obligatoire** (« Approve » dans GitHub, un simple commentaire ne vaut pas approbation) ; les avertissements oxlint `set-state-in-effect` (#138) sont **reportés en v0.3** | Doublon #132 / #134 : la même correction (`ON DELETE SET NULL` sur `bookings`) a été codée en parallèle par les deux membres, et #132 a été fermée au profit de #134 ; une approbation par commentaire n'apparaît pas dans l'historique de revue de la PR |
 | 2026-12-13 | v0.2 | **Fonctionnalités de la v0.2 terminées** (#31 à #38, plus la correction #146, l'annulation tardive côté créateur #152 et le refactoring #127, PR #155) ; livraison suivie dans #40, tag `v0.2` après les tests sur le déploiement | #127 devait passer en v0.3, mais #155 a été mergée avant le tag (voir le problème 24 du [journal des problèmes](journal-problemes.md)) : elle fait donc partie de la v0.2 |
 | 2026-12-23 | v0.3 | **Fonctionnalités de la v0.3 mergées ou en revue** : packs (#41, #43, #44), avis (#45), signalements (#46), statistiques de l'accueil (#76, complétées par #163) ; livraison suivie dans #47 | Base de production passée de Render à Neon après l'expiration de la base gratuite de Render |
+| 2026-12-25 | v1.0 | **Badges automatiques** (#51) attribués à Francisco, responsable du module `reputation` (la ligne de la séance 10 indiquait Gedeon) ; **statistiques admin** (#52) rouvertes, car fermées le 03/12 sans PR alors que la fonctionnalité n'existait pas | Faire correspondre le plan au tableau des modules et à l'assignation des issues |
