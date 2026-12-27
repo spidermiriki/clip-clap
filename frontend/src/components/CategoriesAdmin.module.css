@@ -39,5 +39,5 @@
 }
 
 .erreur {
-  color: #dc2626;
+  color: var(--erreur);
 }
