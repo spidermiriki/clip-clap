@@ -170,6 +170,7 @@ export default function AvisClient({ reservations, token }) {
                             <div className={styles.boutons}>
                               <button
                                 type="button"
+                                className="bouton-danger"
                                 disabled={enCours}
                                 onClick={() => executer(
                                   () => deleteReview(review.id, token),
@@ -195,7 +196,7 @@ export default function AvisClient({ reservations, token }) {
                             >
                               Modifier
                             </button>
-                            <button type="button" disabled={enCours} onClick={() => setASupprimer(review.id)}>
+                            <button type="button" className="bouton-danger" disabled={enCours} onClick={() => setASupprimer(review.id)}>
                               Supprimer
                             </button>
                           </div>

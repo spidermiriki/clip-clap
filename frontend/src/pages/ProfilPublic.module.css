@@ -1,11 +1,7 @@
 .container {
-  max-width: 900px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
-}
-
-.retour {
-  font-size: 0.9rem;
+  padding: 2rem 1.25rem 4rem;
 }
 
 .entete {
@@ -17,6 +13,8 @@
 
 .entete h1 {
   margin: 0;
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  line-height: 1;
 }
 
 .lieu {
@@ -25,11 +23,11 @@
 }
 
 .avatar {
-  width: 112px;
-  height: 112px;
-  border-radius: 12px;
+  width: clamp(112px, 22vw, 176px);
+  aspect-ratio: 1;
+  border-radius: 8px;
   overflow: hidden;
-  background: var(--accent);
+  background: var(--vignette);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -43,17 +41,16 @@
 }
 
 .avatar span {
-  font-size: 2.5rem;
-  font-weight: 600;
+  font: 600 5rem/1 var(--heading);
   color: #fff;
 }
 
-section h2 {
-  font-size: 1.1rem;
-  margin: 1.25rem 0 0.4rem;
+.container section h2 {
+  font-size: 1.5rem;
+  margin: 2.25rem 0 0.6rem;
 }
 
-section p {
+.container section p {
   margin: 0;
   white-space: pre-line;
 }
@@ -68,7 +65,7 @@ section p {
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 45%), 1fr));
   gap: 0.75rem;
 }
 
@@ -82,7 +79,7 @@ section p {
 }
 
 .error {
-  color: #dc2626;
+  color: var(--erreur);
   margin: 0;
 }
 
@@ -94,20 +91,20 @@ section p {
 
 .reserver {
   display: inline-block;
-  padding: 0.5rem 1.1rem;
+  padding: 0.7rem 1.4rem;
   border-radius: 6px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
   text-decoration: none;
 }
 
 .reserverPack {
   display: inline-block;
-  padding: 0.5rem 1.1rem;
+  padding: 0.7rem 1.4rem;
   border-radius: 6px;
-  border: 1px solid var(--accent);
-  color: var(--accent);
+  border: 1px solid var(--choisi);
+  color: var(--accent-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -129,8 +126,9 @@ section p {
 }
 
 .prestations > li {
-  padding: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
   border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: 8px;
 }
 
@@ -163,8 +161,9 @@ section p {
 }
 
 .avis > li {
-  padding: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
   border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: 8px;
 }
 

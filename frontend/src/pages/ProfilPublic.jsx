@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
+import LienRetour from '../components/LienRetour.jsx'
 import { getCategories, getCreatorProfile } from '../api/catalog'
 import { getMyProfile } from '../api/creators'
 import { roleFromProfile } from '../auth/role'
@@ -94,7 +95,7 @@ export default function ProfilPublic() {
         <p role="alert" className={styles.error}>{error.message}</p>
         <div className={styles.actions}>
           {!error.introuvable && <button type="button" onClick={retry}>Réessayer</button>}
-          <Link to="/">Retour à la galerie</Link>
+          <LienRetour to="/">Retour à la galerie</LienRetour>
         </div>
       </main>
     )
@@ -107,7 +108,7 @@ export default function ProfilPublic() {
 
   return (
     <main className={styles.container}>
-      <Link to="/" className={styles.retour}>← Galerie</Link>
+      <LienRetour to="/">Retour à la galerie</LienRetour>
 
       <header className={styles.entete}>
         <div className={styles.avatar}>
@@ -131,8 +132,8 @@ export default function ProfilPublic() {
 
       {profile.offerings?.length > 0 && String(ownUserId) !== String(userId) && (
         <div className={styles.actionsReservation}>
-          <Link to={`/createurs/${userId}/reserver`} className={styles.reserver}>Réserver</Link>
-          <Link to={`/createurs/${userId}/reserver-pack`} className={styles.reserverPack}>Réserver un pack</Link>
+          <Link to={`/createurs/${userId}/reserver`} className={`bouton-lien ${styles.reserver}`}>Réserver</Link>
+          <Link to={`/createurs/${userId}/reserver-pack`} className={`bouton-lien ${styles.reserverPack}`}>Réserver un pack</Link>
         </div>
       )}
 
@@ -151,7 +152,7 @@ export default function ProfilPublic() {
         {profile.offerings?.length ? (
           <ul className={styles.prestations} aria-label="Prestations proposées">
             {profile.offerings.map((offering) => (
-              <li key={offering.id}>
+              <li key={offering.id} data-effet="lumiere">
                 <h3>{offering.name}</h3>
                 <p>
                   {[categories.find((c) => c.id === offering.categoryId)?.name, formatDuree(offering.durationMinutes),
@@ -185,7 +186,7 @@ export default function ProfilPublic() {
                       {photo.mediaType === 'VIDEO' ? (
                         <video src={photo.url} controls preload="metadata" aria-label={`${album.name}, vidéo ${index + 1}`} />
                       ) : (
-                        <img src={photo.url} alt={`${album.name}, photo ${index + 1}`} loading="lazy" />
+                        <img src={photo.url} alt={`${album.name}, photo ${index + 1}`} loading="lazy" data-effet="incline" />
                       )}
                       {peutSignaler && (
                         <BoutonSignaler
@@ -213,7 +214,7 @@ export default function ProfilPublic() {
         {avis.count > 0 ? (
           <ul className={styles.avis} aria-label="Avis des clients">
             {avis.reviews.map((review) => (
-              <li key={review.id}>
+              <li key={review.id} data-effet="lumiere">
                 <p className={styles.noteAvis}>
                   {review.rating} / 5 · {DATE_AVIS.format(new Date(review.createdAt))}
                 </p>
