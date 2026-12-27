@@ -1,10 +1,12 @@
 # Schéma physique de la base de données
 
-Projet **Clic & Clap** — version **v0.3** (en cours : réservation en pack, avis et notes, signalements)
+Projet **Clic & Clap** — version **v1.0**
 
 La base est une **PostgreSQL 17** unique, partagée par tous les modules du monolithe. Les tables sont créées au démarrage de l'application par [`schema.sql`](../../backend/src/main/resources/schema.sql) (`spring.sql.init.mode=always`, instructions `CREATE … IF NOT EXISTS`) et lues ou écrites avec `JdbcClient`, en SQL explicite et paramétré.
 
 Chaque table appartient à **un seul module**. Seul ce module y accède directement ; les autres passent par son API publique.
+
+**Exception assumée.** Le module `bookings` lit la table `availability_slots` du module `offerings` en jointure SQL (`BookingRepository`) pour obtenir les dates du créneau d'une réservation (périodes réservées, expiration automatique, tri des listes), en lecture seule. Il n'y écrit jamais : la vérification qu'un créneau existe et peut être réservé passe par `AvailabilityApi`, et l'anti-collision repose sur un index de `bookings`. Spring Modulith ne contrôle que les dépendances entre classes Java, pas le SQL : cette jointure ne casse donc pas `ModularityTests`, d'où cette mention explicite.
 
 > Ce schéma décrit exactement `schema.sql`. Il est mis à jour à chaque release qui ajoute ou modifie des tables.
 
