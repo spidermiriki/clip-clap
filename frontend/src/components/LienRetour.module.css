@@ -15,11 +15,11 @@
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--trait-bande);
   border-radius: 6px;
   box-sizing: border-box;
-  background: var(--carbone);
-  color: var(--blanc);
+  background: var(--bande);
+  color: var(--sur-bande);
 }
 
 .fleche svg {

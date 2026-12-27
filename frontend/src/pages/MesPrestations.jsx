@@ -168,7 +168,7 @@ export default function MesPrestations() {
           ) : (
             <ul className={styles.liste} aria-label="Mes prestations">
               {offerings.map((o) => (
-                <li key={o.id}>
+                <li key={o.id} data-effet="lumiere">
                   <div>
                     <strong>{o.name}</strong>
                     <span className={styles.details}>

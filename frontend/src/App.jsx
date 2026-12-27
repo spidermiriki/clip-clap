@@ -4,6 +4,8 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import { getJson } from './api'
 import './App.css'
 import { roleFromProfile } from './auth/role'
+import ChoixPalette from './components/ChoixPalette'
+import { useEffetsSouris } from './useEffetsSouris'
 
 // Liens propres à chaque rôle, dans l'ordre d'affichage
 const LIENS_PAR_ROLE = {
@@ -22,6 +24,7 @@ const LIENS_PAR_ROLE = {
 // écrans et la protection des routes par rôle arrivent avec #16.
 function App() {
   const auth = useAuth()
+  useEffetsSouris()
   const [menuOuvert, setMenuOuvert] = useState(false)
 
   // Compte local (#97) : GET /api/users/me crée la ligne `users` si le token porte déjà un rôle.
@@ -102,6 +105,7 @@ function App() {
         </div>
       </nav>
       {compteEnCours ? <main className="auth-page"><p>Chargement…</p></main> : <Outlet />}
+      <ChoixPalette />
     </>
   )
 }

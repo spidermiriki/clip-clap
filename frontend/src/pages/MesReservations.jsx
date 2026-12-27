@@ -82,7 +82,7 @@ export default function MesReservations() {
           ) : (
             <ul className={styles.reservations}>
               {reservations.map((booking) => (
-                <li key={booking.id}>
+                <li key={booking.id} data-effet="lumiere">
                   <div>
                     <strong>{booking.creator?.displayName ?? 'Créateur inconnu'}</strong>
                     <span className={styles.details}>

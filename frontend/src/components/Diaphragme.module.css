@@ -1,0 +1,39 @@
+.diaphragme {
+  --ouverture: calc(14px + 52px * var(--sx, 0.7));
+  width: min(300px, 26vw);
+  flex-shrink: 0;
+}
+
+.fond {
+  fill: var(--accent);
+}
+
+.lames {
+  transform: rotate(calc(var(--sx, 0.7) * 50deg));
+}
+
+.lame {
+  fill: var(--lame);
+  stroke: var(--bande);
+  stroke-width: 1.5;
+  transform: translateX(var(--ouverture));
+}
+
+.bague {
+  fill: none;
+  stroke: var(--sur-bande);
+  stroke-width: 6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lame,
+  .lames {
+    transition: transform 0.25s ease-out;
+  }
+}
+
+@media (max-width: 820px) {
+  .diaphragme {
+    display: none;
+  }
+}

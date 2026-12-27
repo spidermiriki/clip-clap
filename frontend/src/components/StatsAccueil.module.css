@@ -1,4 +1,4 @@
-/* Affiché sur le bandeau carbone de la galerie : couleurs fixes, quel que soit le thème */
+/* Affiché sur le bandeau de la galerie : couleurs de la bande, pas de la page */
 .stats {
   list-style: none;
   display: flex;
@@ -10,6 +10,6 @@
 
 .stats strong {
   display: block;
-  color: var(--blanc);
+  color: var(--sur-bande);
   font: 700 2.25rem/1.1 var(--heading);
 }

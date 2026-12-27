@@ -1,0 +1,75 @@
+.choix {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 10;
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+}
+
+/* Lu par les lecteurs d'écran, invisible à l'écran */
+.choix legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.pastille {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  box-sizing: border-box;
+  cursor: pointer;
+  background-clip: content-box;
+  padding: 3px;
+}
+
+.pastille input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Couleurs propres à chaque palette : fixes, puisqu'elles la représentent */
+.pastille[data-pastille='charbon'] {
+  background-image: linear-gradient(120deg, #1c1c20 0 34%, #2548d8 34% 67%, #ff8a1f 67%);
+}
+
+.pastille[data-pastille='guimauve'] {
+  background-image: linear-gradient(120deg, #fff4f8 0 34%, #7b3fe4 34% 67%, #ff8fcf 67%);
+}
+
+.pastille[data-pastille='jade'] {
+  background-image: linear-gradient(120deg, #2fd6b5 0 34%, #08162e 34% 67%, #ffc4dd 67%);
+}
+
+.pastille:has(:checked) {
+  border-color: var(--text-h);
+}
+
+.pastille:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pastille {
+    transition: transform 0.2s ease-out;
+  }
+
+  .pastille:hover {
+    transform: scale(1.15) rotate(20deg);
+  }
+}

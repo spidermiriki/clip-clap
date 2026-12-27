@@ -42,7 +42,7 @@
 
 .avatar span {
   font: 600 5rem/1 var(--heading);
-  color: var(--blanc);
+  color: #fff;
 }
 
 .container section h2 {

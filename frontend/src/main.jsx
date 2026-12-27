@@ -7,6 +7,7 @@ import '@fontsource/barlow/latin-600.css'
 import '@fontsource/barlow-condensed/latin-600.css'
 import '@fontsource/barlow-condensed/latin-700.css'
 import './index.css'
+import './effets.css'
 import App from './App.jsx'
 import Callback from './pages/Callback.jsx'
 import Galerie from './pages/Galerie.jsx'
@@ -23,6 +24,10 @@ import ReservationPack from './pages/ReservationPack.jsx'
 import TableauDeBord from './pages/TableauDeBord.jsx'
 import { oidcConfig } from './auth/oidcConfig.js'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
+import { appliquerPalette, paletteEnregistree } from './palettes.js'
+
+// Avant le premier affichage, pour ne pas voir passer une autre palette
+appliquerPalette(paletteEnregistree())
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

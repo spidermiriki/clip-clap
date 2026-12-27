@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getCategories, getCreators } from '../api/catalog'
+import Diaphragme from '../components/Diaphragme'
 import StatsAccueil from '../components/StatsAccueil'
 import styles from './Galerie.module.css'
 
@@ -95,11 +96,14 @@ export default function Galerie() {
 
   return (
     <main>
-      <header className={styles.bandeau}>
+      <header className={styles.bandeau} data-effet="lueur">
         <div className={styles.bandeauContenu}>
-          <h1>Galerie des créateurs</h1>
-          <p className={styles.accroche}>Trouvez un photographe ou un vidéaste pour votre projet.</p>
-          <StatsAccueil />
+          <div>
+            <h1>Galerie des créateurs</h1>
+            <p className={styles.accroche}>Trouvez un photographe ou un vidéaste pour votre projet.</p>
+            <StatsAccueil />
+          </div>
+          <Diaphragme />
         </div>
       </header>
 
@@ -156,12 +160,13 @@ export default function Galerie() {
               {data.items.map((creator) => (
                 <li key={creator.userId}>
                   <Link to={`/createurs/${creator.userId}`} className={styles.card}>
-                    <div className={styles.avatar}>
+                    <div className={styles.avatar} data-effet="incline">
                       {creator.photoUrl ? (
                         <img src={creator.photoUrl} alt={`Photo de ${creator.displayName}`} />
                       ) : (
-                        <span aria-hidden="true">{creator.displayName.charAt(0).toUpperCase()}</span>
+                        <span className={styles.initiale} aria-hidden="true">{creator.displayName.charAt(0).toUpperCase()}</span>
                       )}
+                      <span className={styles.voir} aria-hidden="true">Voir le profil</span>
                     </div>
                     <p className={styles.name}>{creator.displayName}</p>
                     {(creator.city || creator.country) && (
