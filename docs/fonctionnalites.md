@@ -141,6 +141,8 @@ Ces valeurs ne sont pas codées en dur ; elles sont agrégées par le module `ca
 
 ## 5. Badges automatiques (calculés par le système)
 
+Recalculés à chaque affichage du profil public (#51) : un badge apparaît ou disparaît dès que les données qui le fondent changent. Un pack compte une prestation par créneau.
+
 | Badge | Condition |
 |-------|-----------|
 | Nouveau | Moins de 3 prestations terminées |
