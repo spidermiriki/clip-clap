@@ -110,7 +110,9 @@ Correspondance entre chaque scénario et les tests qui le vérifient (audit du 2
 | 32 bis | `GalleryControllerTest` (`getStats_…`), `BookingResponseListenerTest` | `StatsAccueil.test` | |
 | 33, 34 | `ReportControllerTest` (`scenario33_…`, `scenario34_…`), `AlbumControllerTest`, `ReviewControllerTest` | `SignalementsAdmin.test` | |
 | 35 | `AdminCategoryControllerTest` | `CategoriesAdmin.test` | |
-| 36 à 38 | — | — | Badges : #51, en revue (#173) |
+| 36 | `BadgeServiceTest` (`dixAvisMoyenneQuatreEtDemi_…`, `neufAvisParfaits_…`, `moyenneJusteSousLeSeuil_…`) | `Badges.test`, `ProfilPublic.test` | Seuils testés de part et d'autre (10 avis, moyenne 4,5 sans arrondi) |
+| 37 | `BadgeServiceTest` (`delaiMoyenSousVingtQuatreHeures_…`, `delaiMoyenDeVingtQuatreHeures_…`, `demandesSansReponse_…`) | `Badges.test`, `ProfilPublic.test` | Strictement moins de 24 h ; demandes sans réponse ignorées |
+| 38 | `BadgeServiceTest` (`deuxPrestationsTerminees_…`, `troisPrestationsTerminees_…`), `GalleryControllerTest` (badges du profil public) | `Badges.test`, `ProfilPublic.test` | |
 | 39 | — | — | Fonctionnalité à venir : #174 |
 | 39 bis | `AdminStatsControllerTest` | `StatistiquesAdmin.test`, `BackOffice.test` | |
 | 40 | `OfferingControllerTest` (section « Scénario 40 ») ; `BookingForeignKeysTest` (prestation d'une réservation refusée : suppression permise) | `MesPrestations.test` | |
