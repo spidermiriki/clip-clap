@@ -112,15 +112,15 @@
 ### v1.0 — Séances 10 à 11
 **Objectif :** Version finale prête pour la livraison.
 
-> **État au 25/12/2026.** Les cases cochées sont mergées dans `main` (issue, puis PR entre parenthèses).
-> En revue : badges automatiques (#51, PR #173), documentation finale (#178, PR #180).
-> En cours : tests complets (#175, PR #176, attend #173), suspension des comptes (#174, PR #177, attend l'API du module `users`).
-> À faire : tableau de bord créateur (#179, après #173).
+> **État au 28/12/2026.** Les cases cochées sont mergées dans `main` (issue, puis PR entre parenthèses).
+> En revue : nouveau design (#181, PR #182).
+> En cours : tests complets (#175, PR #176), suspension des comptes (#174, PR #177, attend l'API du module `users`).
+> À faire : tableau de bord créateur (#179, après #182, qui modifie aussi `TableauDeBord.jsx`).
 
 #### Séance 10
 - [x] **(Francisco)** API de traitement des signalements (module `moderation`) et boutons du back-office : supprimer le contenu ou lever le signalement (#48, PR #170 ; l'écran séparé #49 a été fermé)
 - [x] **(Francisco)** Gestion des catégories de prestation : ajout, renommage, suppression, nom unique sans tenir compte de la casse (#50, PR #171)
-- [ ] **(Francisco)** Badges automatiques sur les profils créateurs (Nouveau, Top créateur, Réponse rapide) (#51, PR #173 en revue)
+- [x] **(Francisco)** Badges automatiques sur les profils créateurs (Nouveau, Top créateur, Réponse rapide) (#51, PR #173)
 - [x] **(Francisco)** Statistiques admin (nombre d'utilisateurs par rôle, réservations par statut, créateurs validés / en attente) (#52, PR #172)
 
 #### Séance 11
@@ -128,7 +128,8 @@
 - [ ] **(Francisco)** Note, avis et délai de réponse sur le tableau de bord créateur (#179)
 - [ ] Tests complets : chaque scénario de [tests.md](tests.md) relié à ses tests automatisés (#175, PR #176 en cours)
 - [ ] Corrections de bugs
-- [ ] Documentation finale mise à jour, alignée sur le code (#178, PR #180 en revue)
+- [x] Documentation finale mise à jour, alignée sur le code (#178, PR #180)
+- [ ] **(Gedeon)** Nouveau design, avec trois palettes au choix (#181, PR #182 en revue)
 - [ ] **Déploiement v1.0 + validation finale**
 
 ---
