@@ -21,6 +21,16 @@ export async function getMyReviews(token) {
   return handleResponse(res, 'Impossible de charger vos avis.')
 }
 
+/**
+ * Avis reçus par le créateur connecté (#179) :
+ * { averageRating, count, averageResponseHours, reviews: [{ id, rating, comment, createdAt, updatedAt }, ...] }.
+ * averageRating et averageResponseHours valent null sans donnée.
+ */
+export async function getReceivedReviews(token) {
+  const res = await fetch(apiUrl('/api/reviews/received'), { headers: headers(token) })
+  return handleResponse(res, 'Impossible de charger vos avis.')
+}
+
 /** review : { bookingId, rating (1 à 5), comment } */
 export async function createReview(review, token) {
   const res = await fetch(apiUrl('/api/reviews'), {

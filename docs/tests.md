@@ -69,6 +69,7 @@ Ils couvrent les scénarios fonctionnels principaux décrits dans [fonctionnalit
 | 36 | Un créateur atteint 10 avis avec une note moyenne ≥ 4,5 (#51) | Badge « Top créateur » affiché sur son profil |
 | 37 | Un créateur répond à ses demandes en moins de 24 h en moyenne (#51) | Badge « Réponse rapide » affiché sur son profil |
 | 38 | Un créateur a moins de 3 prestations terminées (#51) | Badge « Nouveau » affiché |
+| 38 bis | Un créateur ouvre son tableau de bord (#179) | Note moyenne et nombre d'avis, délai moyen de réponse (même valeur que pour le badge « Réponse rapide ») et avis reçus du plus récent au plus ancien, sans donnée du client ; « — » sans avis ni demande traitée |
 | 39 | Un admin suspend un compte utilisateur | Utilisateur ne peut plus se connecter, profil retiré de la galerie |
 | 39 bis | Un admin ouvre le back-office (#52) | Comptes par rôle (dont suspendus), réservations par statut (un pack compte une réservation par créneau) et créateurs validés / en attente / refusés affichés |
 | 40 | On tente de supprimer une prestation liée à une réservation confirmée | Action bloquée, message d'erreur |
@@ -113,6 +114,7 @@ Correspondance entre chaque scénario et les tests qui le vérifient (audit du 2
 | 36 | `BadgeServiceTest` (`dixAvisMoyenneQuatreEtDemi_…`, `neufAvisParfaits_…`, `moyenneJusteSousLeSeuil_…`) | `Badges.test`, `ProfilPublic.test` | Seuils testés de part et d'autre (10 avis, moyenne 4,5 sans arrondi) |
 | 37 | `BadgeServiceTest` (`delaiMoyenSousVingtQuatreHeures_…`, `delaiMoyenDeVingtQuatreHeures_…`, `demandesSansReponse_…`) | `Badges.test`, `ProfilPublic.test` | Strictement moins de 24 h ; demandes sans réponse ignorées |
 | 38 | `BadgeServiceTest` (`deuxPrestationsTerminees_…`, `troisPrestationsTerminees_…`), `GalleryControllerTest` (badges du profil public) | `Badges.test`, `ProfilPublic.test` | |
+| 38 bis | `ReceivedReviewsControllerTest` | `TableauDeBord.test` (section « #179 »), `format.test` (`formatDelai`) | Délai calculé par la requête du badge « Réponse rapide » ; route réservée aux créateurs (403) |
 | 39 | — | — | Fonctionnalité à venir : #174 |
 | 39 bis | `AdminStatsControllerTest` | `StatistiquesAdmin.test`, `BackOffice.test` | |
 | 40 | `OfferingControllerTest` (section « Scénario 40 ») ; `BookingForeignKeysTest` (prestation d'une réservation refusée : suppression permise) | `MesPrestations.test` | |

@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react'
 import { useAuth } from 'react-oidc-context'
 import { acceptBooking, completeBooking, getCreatorBookings, refuseBooking } from '../api/creatorBookings'
 import { getMyProfile } from '../api/creators'
+import { getReceivedReviews } from '../api/reviews'
 import BandeauValidation from '../components/BandeauValidation'
-import { formatCreneau, formatPrix, STATUTS_RESERVATION } from '../format'
+import { formatCreneau, formatDelai, formatPrix, STATUTS_RESERVATION } from '../format'
 import styles from './TableauDeBord.module.css'
 
 const POURCENTAGE = new Intl.NumberFormat('fr-BE', { style: 'percent' })
+const NOTE = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 1 })
+const DATE_AVIS = new Intl.DateTimeFormat('fr-BE', { timeZone: 'Europe/Brussels', day: 'numeric', month: 'long', year: 'numeric' })
 
 /**
  * Demandes acceptées parmi celles que le créateur a traitées ou laissé expirer. Les annulations
@@ -37,6 +40,8 @@ export default function TableauDeBord() {
   // chargeLe : heure du dernier chargement, qui décide si un créneau confirmé a commencé (#38)
   const [chargement, setChargement] = useState({ donnees: null, erreur: null, chargeLe: 0 })
   const [statut, setStatut] = useState(null)
+  // Réputation (#179) : note, avis reçus et délai de réponse ; facultative, comme le bandeau
+  const [reputation, setReputation] = useState(null)
 
   const [actionErreur, setActionErreur] = useState(null)
   const [enCours, setEnCours] = useState(null)
@@ -66,6 +71,19 @@ export default function TableauDeBord() {
     getMyProfile(token)
       .then((profil) => {
         if (!ignore) setStatut(profil)
+      })
+      .catch(() => {})
+    return () => {
+      ignore = true
+    }
+  }, [token])
+
+  // Avis reçus et délai de réponse (#179) : en cas d'erreur, les cases restent à « — »
+  useEffect(() => {
+    let ignore = false
+    getReceivedReviews(token)
+      .then((donneesReputation) => {
+        if (!ignore) setReputation(donneesReputation)
       })
       .catch(() => {})
     return () => {
@@ -115,8 +133,15 @@ export default function TableauDeBord() {
             <li data-effet="lumiere"><span>En attente</span><strong>{counts.EN_ATTENTE ?? 0}</strong></li>
             <li data-effet="lumiere"><span>Confirmées</span><strong>{counts.CONFIRMEE ?? 0}</strong></li>
             <li data-effet="lumiere"><span>Taux d&apos;acceptation</span><strong>{taux === null ? '—' : POURCENTAGE.format(taux)}</strong></li>
-            {/* Avis et notes : v0.3 */}
-            <li data-effet="lumiere"><span>Note</span><strong>—</strong></li>
+            <li data-effet="lumiere">
+              <span>Note</span>
+              <strong>{reputation?.averageRating == null ? '—' : `${NOTE.format(reputation.averageRating)} / 5`}</strong>
+              {reputation?.count > 0 && <span className={styles.details}>{reputation.count} avis</span>}
+            </li>
+            <li data-effet="lumiere">
+              <span>Délai moyen de réponse</span>
+              <strong>{reputation?.averageResponseHours == null ? '—' : formatDelai(reputation.averageResponseHours)}</strong>
+            </li>
           </ul>
 
           <section aria-labelledby="titre-reservations">
@@ -194,6 +219,26 @@ export default function TableauDeBord() {
               </ul>
             )}
           </section>
+
+          {reputation && (
+            <section aria-labelledby="titre-avis">
+              <h2 id="titre-avis">Avis reçus</h2>
+              {reputation.reviews.length === 0 ? (
+                <p>Aucun avis pour le moment.</p>
+              ) : (
+                <ul className={styles.avis} aria-label="Avis reçus">
+                  {reputation.reviews.map((review) => (
+                    <li key={review.id} data-effet="lumiere">
+                      <p className={styles.noteAvis}>
+                        {review.rating} / 5 · {DATE_AVIS.format(new Date(review.createdAt))}
+                      </p>
+                      <p>{review.comment}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </>
       )}
     </main>
