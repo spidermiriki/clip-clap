@@ -31,8 +31,8 @@ import static org.mockito.Mockito.when;
 @Import(TestcontainersConfiguration.class)
 class AdminSuspensionIT {
 
-    static final String ADMIN = "sub-admin@suspension-it.test";
-    static final String CREATEUR = "sub-createur@suspension-it.test";
+    static final String ADMIN = "sub-admin-suspension-it";
+    static final String CREATEUR = "sub-createur-suspension-it";
     static final String VILLE = "VilleSuspensionIT";
 
     @Autowired RestTestClient client;
