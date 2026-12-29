@@ -1,16 +1,101 @@
+/* Charte Clic & Clap : trois palettes au choix (palettes.js). Une couleur se change ici, jamais
+   dans les pages. --accent remplit les boutons d'action, --choisi marque ce qui est sélectionné,
+   --bande colore la navigation et le bandeau d'accueil. */
+
+/* Noir charbon, bleu royal, orange mandarine */
+:root,
+[data-palette='charbon'] {
+  color-scheme: dark;
+  --bande: #1c1c20;
+  --sur-bande: #fff;
+  --sur-bande-doux: #b8b8c2;
+  --trait-bande: #43434d;
+  --rayure: #2548d8;
+  --lame: #2548d8;
+  --bg: #1c1c20;
+  --surface: #27272d;
+  --vignette: #34343d;
+  --border: #43434d;
+  --text: #b8b8c2;
+  --text-h: #fff;
+  --accent: #ff8a1f;
+  --on-accent: #1c1c20;
+  --choisi: #2548d8;
+  --on-choisi: #fff;
+  --accent-text: #9db0ff;
+  --accent-soft: #232c56;
+  --focus: #9db0ff;
+  --lueur: rgb(37 72 216 / 0.55);
+  --ombre: rgb(0 0 0 / 0.45);
+  --erreur: #ff8a80;
+  --succes: #6fd08f;
+  --attente: #ff8a1f;
+}
+
+/* Blanc guimauve, violet, rose bubblegum */
+[data-palette='guimauve'] {
+  color-scheme: light;
+  --bande: #7b3fe4;
+  --sur-bande: #fff;
+  --sur-bande-doux: #f0e4ff;
+  --trait-bande: #a77df0;
+  --rayure: #fff4f8;
+  --lame: #5a24b8;
+  --bg: #fff4f8;
+  --surface: #fff;
+  --vignette: #7b3fe4;
+  --border: #ecd3e2;
+  --text: #5f4d6e;
+  --text-h: #2a1545;
+  --accent: #ff8fcf;
+  --on-accent: #2a1545;
+  --choisi: #7b3fe4;
+  --on-choisi: #fff;
+  --accent-text: #6a2fd0;
+  --accent-soft: #f1e6ff;
+  --focus: #7b3fe4;
+  --lueur: rgb(255 143 207 / 0.4);
+  --ombre: rgb(123 63 228 / 0.22);
+  --erreur: #b3261e;
+  --succes: #1b7a3d;
+  --attente: #c25e00;
+}
+
+/* Vert jade aqua, bleu abysse, rose bébé */
+[data-palette='jade'] {
+  color-scheme: dark;
+  --bande: #08162e;
+  --sur-bande: #fff;
+  --sur-bande-doux: #b3c3d6;
+  --trait-bande: #274266;
+  --rayure: #2fd6b5;
+  --lame: #2fd6b5;
+  --bg: #08162e;
+  --surface: #10233f;
+  --vignette: #17375c;
+  --border: #274266;
+  --text: #b3c3d6;
+  --text-h: #fff;
+  --accent: #ffc4dd;
+  --on-accent: #08162e;
+  --choisi: #2fd6b5;
+  --on-choisi: #08162e;
+  --accent-text: #2fd6b5;
+  --accent-soft: #0d3a45;
+  --focus: #2fd6b5;
+  --lueur: rgb(47 214 181 / 0.35);
+  --ombre: rgb(0 0 0 / 0.45);
+  --erreur: #ff8a80;
+  --succes: #6fd08f;
+  --attente: #ffb454;
+}
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --accent: #aa3bff;
+  --sans: 'Barlow', 'Segoe UI', sans-serif;
+  --heading: 'Barlow Condensed', 'Barlow', sans-serif;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
+  font: 18px/150% var(--sans);
+  accent-color: var(--choisi);
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -20,16 +105,6 @@
 
   @media (max-width: 1024px) {
     font-size: 16px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --accent: #c084fc;
   }
 }
 
@@ -45,22 +120,122 @@ body {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--heading);
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.15;
   color: var(--text-h);
 }
 
 h1 {
-  font-size: 2rem;
-  margin: 1.5rem 0 1rem;
+  font-size: 2.5rem;
+  margin: 0.75rem 0 1rem;
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   margin: 0 0 0.5rem;
 }
 
 p {
   margin: 0;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Boutons et champs par défaut. :where() a une spécificité nulle : les styles d'une page gagnent. */
+:where(button) {
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-h);
+  font: inherit;
+  cursor: pointer;
+}
+
+:where(button:not(:disabled):hover) {
+  border-color: var(--text-h);
+}
+
+:where(button[type='submit'], .bouton-principal) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+:where(button:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+:where(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-h);
+  font: inherit;
+}
+
+:where(fieldset) {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* Suppression ou refus : le rouge prévient, sans attirer plus que l'action principale */
+.bouton-danger {
+  color: var(--erreur);
+}
+
+.bouton-danger:not(:disabled):hover {
+  border-color: var(--erreur);
+}
+
+/* Statut d'une réservation : la couleur double le texte, elle ne le remplace pas */
+.statut {
+  --teinte: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--teinte) 14%, var(--surface));
+  color: var(--text-h);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statut::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--teinte);
+}
+
+.statut[data-statut='EN_ATTENTE'] {
+  --teinte: var(--attente);
+}
+
+.statut[data-statut='CONFIRMEE'] {
+  --teinte: var(--choisi);
+}
+
+.statut[data-statut='TERMINEE'] {
+  --teinte: var(--succes);
+}
+
+.statut[data-statut='REFUSEE'] {
+  --teinte: var(--erreur);
 }

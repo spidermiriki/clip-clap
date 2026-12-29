@@ -1,0 +1,83 @@
+/* Effets de souris. useEffetsSouris.js place --sx et --sy (0 à 1) sur les blocs [data-effet].
+   Seulement avec une vraie souris, et jamais si la personne a demandé moins d'animations. */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* Changement de palette : la nouvelle couleur s'ouvre en cercle depuis la pastille */
+::view-transition-new(root) {
+  animation: ouverture 0.6s ease-in-out;
+}
+
+@keyframes ouverture {
+  from {
+    clip-path: circle(0 at var(--origine, 50% 50%));
+  }
+
+  to {
+    clip-path: circle(150vmax at var(--origine, 50% 50%));
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* Lumière : un reflet suit la souris dans le bloc, qui se soulève */
+  [data-effet='lumiere'] {
+    transition: transform 0.2s ease-out, border-color 0.2s, box-shadow 0.2s;
+  }
+
+  [data-effet='lumiere']:hover {
+    border-color: var(--accent);
+    background-image: radial-gradient(16rem circle at calc(var(--sx, 0.5) * 100%) calc(var(--sy, 0.5) * 100%), var(--lueur), transparent);
+    box-shadow: 0 10px 24px var(--ombre);
+    transform: translateY(-4px);
+  }
+
+  /* Inclinaison : la carte penche vers la souris */
+  [data-effet='incline'] {
+    transition: transform 0.25s ease-out;
+  }
+
+  [data-effet='incline']:hover {
+    z-index: 1;
+    transform: perspective(700px) rotateX(calc((0.5 - var(--sy, 0.5)) * 14deg)) rotateY(calc((var(--sx, 0.5) - 0.5) * 18deg)) scale(1.04);
+    transition-duration: 0.08s;
+  }
+
+  /* Boutons : ils se soulèvent, puis s'enfoncent au clic */
+  :where(button:not(.link), .bouton-lien) {
+    transition: transform 0.15s ease-out, background-color 0.2s, border-color 0.2s, box-shadow 0.15s;
+  }
+
+  :where(button:not(.link, :disabled), .bouton-lien):hover {
+    box-shadow: 0 5px 14px var(--ombre);
+    transform: translateY(-2px);
+  }
+
+  :where(button:not(.link, :disabled), .bouton-lien):active {
+    box-shadow: none;
+    transform: translateY(1px) scale(0.98);
+  }
+
+  /* Le clap : ses bandes défilent quand on passe sur le nom du site */
+  .app-nav:has(.app-nav__marque:hover)::before {
+    animation: defiler 0.7s linear infinite;
+  }
+
+  .app-nav__marque span {
+    display: inline-block;
+    transition: transform 0.3s ease-out;
+  }
+
+  .app-nav__marque:hover span {
+    transform: rotate(-18deg) scale(1.2);
+  }
+}
+
+/* 112 px de motif, bandes inclinées de 115° : 112 / sin(115°) sur l'horizontale */
+@keyframes defiler {
+  to {
+    background-position-x: 0;
+  }
+}

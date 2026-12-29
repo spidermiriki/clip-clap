@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -64,5 +64,24 @@ describe('App — navigation selon le rôle', () => {
 
     expect(screen.queryByRole('link', { name: 'Mon profil' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Inscription' })).toHaveAttribute('href', '/inscription')
+  })
+
+  it('signale la page courante dans la navigation', () => {
+    mockAuth = { isLoading: false, error: null, isAuthenticated: false, user: null, signinRedirect: vi.fn() }
+    renderApp()
+
+    expect(screen.getByRole('link', { name: 'Galerie' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Inscription' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('le bouton « Menu » ouvre la navigation, et choisir une page la referme', () => {
+    mockAuth = { isLoading: false, error: null, isAuthenticated: false, user: null, signinRedirect: vi.fn() }
+    renderApp()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveAttribute('aria-expanded', 'true')
+
+    fireEvent.click(screen.getByRole('link', { name: 'Galerie' }))
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false')
   })
 })

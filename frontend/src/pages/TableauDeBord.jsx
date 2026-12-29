@@ -112,11 +112,11 @@ export default function TableauDeBord() {
       {donnees && (
         <>
           <ul className={styles.compteurs} aria-label="Indicateurs">
-            <li><span>En attente</span><strong>{counts.EN_ATTENTE ?? 0}</strong></li>
-            <li><span>Confirmées</span><strong>{counts.CONFIRMEE ?? 0}</strong></li>
-            <li><span>Taux d&apos;acceptation</span><strong>{taux === null ? '—' : POURCENTAGE.format(taux)}</strong></li>
+            <li data-effet="lumiere"><span>En attente</span><strong>{counts.EN_ATTENTE ?? 0}</strong></li>
+            <li data-effet="lumiere"><span>Confirmées</span><strong>{counts.CONFIRMEE ?? 0}</strong></li>
+            <li data-effet="lumiere"><span>Taux d&apos;acceptation</span><strong>{taux === null ? '—' : POURCENTAGE.format(taux)}</strong></li>
             {/* Avis et notes : v0.3 */}
-            <li><span>Note</span><strong>—</strong></li>
+            <li data-effet="lumiere"><span>Note</span><strong>—</strong></li>
           </ul>
 
           <section aria-labelledby="titre-reservations">
@@ -126,7 +126,7 @@ export default function TableauDeBord() {
             ) : (
               <ul className={styles.reservations}>
                 {donnees.bookings.map((booking) => (
-                  <li key={booking.id}>
+                  <li key={booking.id} data-effet="lumiere">
                     <div>
                       <strong>{booking.offering?.name ?? 'Prestation supprimée'}</strong>
                       <span className={styles.details}>
@@ -145,17 +145,18 @@ export default function TableauDeBord() {
                       )}
                     </div>
                     <div className={styles.actions}>
-                      <span className={styles.statut}>{STATUTS_RESERVATION[booking.status] ?? booking.status}</span>
+                      <span className="statut" data-statut={booking.status}>{STATUTS_RESERVATION[booking.status] ?? booking.status}</span>
                       {booking.status === 'EN_ATTENTE' && refusId !== booking.id && (
                         <>
                           <button
                             type="button"
+                            className="bouton-principal"
                             disabled={enCours !== null}
                             onClick={() => agir(booking.id, () => acceptBooking(booking.id, token))}
                           >
                             Accepter
                           </button>
-                          <button type="button" disabled={enCours !== null} onClick={() => ouvrirRefus(booking.id)}>
+                          <button type="button" className="bouton-danger" disabled={enCours !== null} onClick={() => ouvrirRefus(booking.id)}>
                             Refuser
                           </button>
                         </>
