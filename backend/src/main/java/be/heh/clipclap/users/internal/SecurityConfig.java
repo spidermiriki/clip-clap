@@ -9,6 +9,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -23,6 +24,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * aucun rôle, donc {@code /api/users/me} et {@code /api/users/me/role} ne demandent qu'un
  * token valide (l'accès réservé client / créateur, s'il y en a, se fera au niveau de chaque
  * contrôleur, aucun préfixe d'URL de ce type n'étant pour l'instant défini).
+ * <p>
+ * Un compte suspendu est refusé par {@link SuspendedAccountFilter} (#174), une fois le token
+ * validé et avant le contrôle des rôles.
  */
 @Configuration
 class SecurityConfig {
@@ -33,7 +37,7 @@ class SecurityConfig {
 	private List<String> corsAllowedOriginPatterns;
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository userRepository) throws Exception {
 		http
 			// API sans session ni cookie : l'identité vient du token à chaque requête
 			.csrf(csrf -> csrf.disable())
@@ -44,7 +48,8 @@ class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/catalog/**").permitAll()
 				.requestMatchers("/api/**").authenticated()
 				.anyRequest().permitAll())
-			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(new ZitadelRoleConverter())));
+			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(new ZitadelRoleConverter())))
+			.addFilterBefore(new SuspendedAccountFilter(userRepository), AuthorizationFilter.class);
 		return http.build();
 	}
 

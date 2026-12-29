@@ -6,8 +6,8 @@ Plateforme web de mise en relation entre créateurs visuels (photographes et vid
 
 | Nom | Modules dont il est responsable |
 |-----|--------------------------------|
-| Derouck Arredondo Francisco Homero | `creators`, `offerings`, `catalog`, `reputation`, `moderation`, `admin` (profil, albums, prestations, agenda, galerie, avis, signalements, back-office) |
-| Dassi Kouam Gedeon | `users`, `bookings` (authentification, réservations) |
+| Derouck Arredondo Francisco Homero | `creators`, `offerings`, `catalog`, `admin` (profil, albums, prestations, agenda, galerie, back-office) |
+| Dassi Kouam Gedeon | `users`, `bookings`, `reputation`, `moderation` (authentification, réservations, avis, signalements) |
 
 > Chaque module a un seul responsable ; l'autre membre relit ses pull requests. Détail dans le [plan de release](docs/plan-de-release.md#répartition-des-responsabilités).
 
@@ -53,9 +53,10 @@ Clic & Clap est un **monolithe modulaire** : un seul `.jar` Spring Boot, divisé
 Conventions clés :
 - Les données sont accédées via **`JdbcClient`** (pas de Spring Data JPA).
 - Chaque module expose son API à la racine du package ; tout le reste est dans `internal` et reste invisible pour les autres modules.
-- Les modules communiquent **par événements** (`publishEvent` / `@ApplicationModuleListener`) sauf quand une réponse immédiate est nécessaire (appel direct de l'API publique).
+- Les modules s'appellent par leur **API publique** quand une réponse immédiate est nécessaire. Un seul événement circule : `BookingStatusChanged`, publié par `bookings` (`publishEvent`) et écouté par `reputation` avec `@TransactionalEventListener` dans sa propre transaction (le module d'événements de Spring Modulith n'est pas utilisé).
 - La structure est vérifiée automatiquement par `ApplicationModules.of(ClipclapApplication.class).verify()` (test `ModularityTests`).
 - Une **tâche planifiée** (`@Scheduled`, toutes les heures) expire les demandes de réservation restées En attente 7 jours ou dont le créneau a commencé (#36).
+- `reputation` écoute l'événement `BookingStatusChanged` de `bookings` après le commit (`@TransactionalEventListener`, dans sa propre transaction) : passage à Terminée pour ouvrir l'avis (#45), demandes et réponses des créateurs pour le délai moyen de réponse (#163). Le module d'événements de Spring Modulith n'est pas inclus, d'où ce choix plutôt que `@ApplicationModuleListener`.
 
 Diagrammes C4 complets : [docs/architecture/architecture-c4.md](docs/architecture/architecture-c4.md)
 
