@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Avis du client connecté (#45). Les avis publics d'un créateur sont servis par son profil public (catalog). */
+/**
+ * Avis du client connecté (#45) et avis reçus par le créateur connecté (#179). Les avis publics d'un
+ * créateur sont servis par son profil public (catalog).
+ */
 @RestController
 @RequestMapping("/api/reviews")
 class ReviewController {
@@ -29,6 +32,18 @@ class ReviewController {
     @GetMapping("/mine")
     MyReviews mine(Authentication auth) {
         return reviewService.mesAvis(userApi.requireCurrentUserId(auth));
+    }
+
+    /** Tableau de bord créateur (#179) : note moyenne, avis reçus et délai moyen de réponse. */
+    @GetMapping("/received")
+    ReceivedReviews received(Authentication auth) {
+        // Sans token, la route est déjà refusée (401) par la configuration de sécurité
+        boolean createur = auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_CREATOR".equals(a.getAuthority()));
+        if (!createur) {
+            throw new NotACreatorException();
+        }
+        return reviewService.avisRecus(userApi.requireCurrentUserId(auth));
     }
 
     @PostMapping
