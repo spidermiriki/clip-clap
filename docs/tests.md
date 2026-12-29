@@ -113,7 +113,7 @@ Correspondance entre chaque scénario et les tests qui le vérifient (audit du 2
 | 36 | `BadgeServiceTest` (`dixAvisMoyenneQuatreEtDemi_…`, `neufAvisParfaits_…`, `moyenneJusteSousLeSeuil_…`) | `Badges.test`, `ProfilPublic.test` | Seuils testés de part et d'autre (10 avis, moyenne 4,5 sans arrondi) |
 | 37 | `BadgeServiceTest` (`delaiMoyenSousVingtQuatreHeures_…`, `delaiMoyenDeVingtQuatreHeures_…`, `demandesSansReponse_…`) | `Badges.test`, `ProfilPublic.test` | Strictement moins de 24 h ; demandes sans réponse ignorées |
 | 38 | `BadgeServiceTest` (`deuxPrestationsTerminees_…`, `troisPrestationsTerminees_…`), `GalleryControllerTest` (badges du profil public) | `Badges.test`, `ProfilPublic.test` | |
-| 39 | — | — | Fonctionnalité à venir : #174 |
+| 39 | `UserApiTest` (`suspend_…`, `reactivate_…`), `SuspendedAccountIT` | — | API du module `users` ; écran et routes du back-office à venir (#177) |
 | 39 bis | `AdminStatsControllerTest` | `StatistiquesAdmin.test`, `BackOffice.test` | |
 | 40 | `OfferingControllerTest` (section « Scénario 40 ») ; `BookingForeignKeysTest` (prestation d'une réservation refusée : suppression permise) | `MesPrestations.test` | |
 

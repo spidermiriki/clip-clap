@@ -1,5 +1,6 @@
 package be.heh.clipclap.users.internal;
 
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -10,6 +11,8 @@ import java.util.Set;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+
+import be.heh.clipclap.users.UserAccountView;
 
 @Repository
 class UserRepository {
@@ -62,6 +65,51 @@ class UserRepository {
 			.query((rs, n) -> counts.put(rs.getString("role"), rs.getLong("total")))
 			.list();
 		return counts;
+	}
+
+	/** Tous les comptes, du plus récent au plus ancien (#174) ; l'id départage deux dates égales. */
+	List<UserAccountView> findAccounts() {
+		return jdbc.sql("SELECT id, email, role, suspended, created_at FROM users ORDER BY created_at DESC, id DESC")
+			.query((rs, rowNum) -> new UserAccountView(
+				rs.getLong("id"),
+				rs.getString("email"),
+				rs.getString("role"),
+				rs.getBoolean("suspended"),
+				rs.getObject("created_at", OffsetDateTime.class)))
+			.list();
+	}
+
+	/** Rôle de ce compte (#174), vide si aucun compte n'a cet identifiant. */
+	Optional<String> findRoleById(long userId) {
+		return jdbc.sql("SELECT role FROM users WHERE id = :id")
+			.param("id", userId)
+			.query(String.class)
+			.optional();
+	}
+
+	/**
+	 * Suspend ou réactive un compte (#174).
+	 *
+	 * @return le nombre de lignes touchées : 1, ou 0 si aucun compte n'a cet identifiant
+	 */
+	int updateSuspended(long userId, boolean suspended) {
+		return jdbc.sql("UPDATE users SET suspended = :suspended WHERE id = :id")
+			.param("suspended", suspended)
+			.param("id", userId)
+			.update();
+	}
+
+	/**
+	 * Indique si le compte associé à ce {@code sub} est suspendu (#174). Appelée à chaque requête
+	 * authentifiée : la recherche passe par l'index unique de {@code sub}. Un {@code sub} sans
+	 * compte (inscription en cours) n'est pas suspendu.
+	 */
+	boolean isSuspendedBySub(String sub) {
+		return jdbc.sql("SELECT suspended FROM users WHERE sub = :sub")
+			.param("sub", sub)
+			.query(Boolean.class)
+			.optional()
+			.orElse(false);
 	}
 
 	/** E-mails de ces utilisateurs (#31), un par identifiant trouvé. */

@@ -1,5 +1,6 @@
 package be.heh.clipclap.users;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -61,5 +62,32 @@ public interface UserApi {
 	 * @return une entrée pour chaque rôle ({@code CLIENT}, {@code CREATOR}, {@code ADMIN}), 0 si aucun compte
 	 */
 	Map<String, Long> countByRole();
+
+	/**
+	 * Tous les comptes, suspendus compris, du plus récent au plus ancien (#174, back-office).
+	 *
+	 * @return les comptes, liste vide s'il n'y en a aucun
+	 */
+	List<UserAccountView> findAccounts();
+
+	/**
+	 * Suspend un compte (#174) : toutes ses requêtes authentifiées reçoivent ensuite un 403
+	 * « Compte suspendu ». Rien n'est supprimé (profil, albums, prestations, réservations, avis).
+	 * Sans effet si le compte est déjà suspendu.
+	 *
+	 * @param userId identifiant du compte (table {@code users})
+	 * @throws UserNotFoundException si aucun compte n'a cet identifiant
+	 * @throws AdminAccountNotSuspendableException si le compte est celui d'un administrateur
+	 */
+	void suspend(long userId);
+
+	/**
+	 * Réactive un compte suspendu (#174) : l'accès et la visibilité reviennent aussitôt.
+	 * Sans effet si le compte est déjà actif.
+	 *
+	 * @param userId identifiant du compte (table {@code users})
+	 * @throws UserNotFoundException si aucun compte n'a cet identifiant
+	 */
+	void reactivate(long userId);
 
 }
