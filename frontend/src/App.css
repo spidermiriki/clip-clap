@@ -11,41 +11,193 @@
 .auth-page button {
   padding: 12px 20px;
   font-size: 16px;
-  border: 2px solid currentColor;
+  border: none;
   border-radius: 6px;
-  background: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .auth-page button.link {
   padding: 0;
-  border: none;
+  background: transparent;
+  color: var(--accent-text);
   text-decoration: underline;
 }
 
 .auth-error {
-  color: #b42318;
+  color: var(--erreur);
 }
 
 .auth-hint {
   font-size: 14px;
 }
 
+/* Barre de navigation : un clap de cinéma, avec ses bandes en haut. */
 .app-nav {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 16px 24px;
-  border-bottom: 1px solid #ddd;
+  background: var(--bande);
+  color: var(--sur-bande);
 }
 
+.app-nav::before {
+  content: '';
+  display: block;
+  height: 14px;
+  background: repeating-linear-gradient(115deg, var(--accent) 0 28px, var(--bande) 28px 56px, var(--rayure) 56px 84px, var(--bande) 84px 112px) -123.58px 0 / calc(100% + 123.58px) 100%;
+  border-bottom: 1px solid var(--trait-bande);
+}
+
+.app-nav__barre {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.75rem;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0.6rem 1.25rem;
+  min-height: 64px;
+  box-sizing: border-box;
+}
+
+.app-nav__marque {
+  color: var(--sur-bande);
+  font: 700 1.75rem/1 var(--heading);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-nav__marque span {
+  color: var(--accent);
+}
+
+.app-nav__menu {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.4rem;
+}
+
+.app-nav__menu a,
 .app-nav button.link {
-  padding: 0;
+  padding: 0.35rem 0;
   border: none;
-  background: transparent;
-  text-decoration: underline;
-  cursor: pointer;
+  border-radius: 0;
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 100% / 0 3px;
+  color: var(--sur-bande);
   font: inherit;
+  font-size: 1rem;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-nav__menu a:hover,
+.app-nav button.link:hover {
+  background-size: 100% 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-nav__menu a,
+  .app-nav button.link {
+    transition: background-size 0.25s ease-out;
+  }
+}
+
+/* Page courante : posé par NavLink */
+.app-nav__menu a[aria-current='page'] {
+  background-size: 100% 3px;
+}
+
+.app-nav__compte {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.4rem;
+  min-width: 0;
+}
+
+.app-nav__email {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sur-bande-doux);
+  font-size: 0.9rem;
+}
+
+.app-nav__menu a.app-nav__inscription {
+  padding: 0.4rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.app-nav__menu a.app-nav__inscription:hover {
+  background: var(--sur-bande);
+  color: var(--bande);
+}
+
+.app-nav__bouton {
+  display: none;
+  margin-left: auto;
+  border-color: var(--sur-bande);
+  background: transparent;
+  color: var(--sur-bande);
+}
+
+/* Un créateur a six liens : sous cette largeur, ils passent dans un menu à ouvrir */
+@media (max-width: 1279px) {
+  .app-nav__barre {
+    flex-wrap: wrap;
+  }
+
+  .app-nav__bouton {
+    display: block;
+  }
+
+  .app-nav__menu {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-bottom: 1rem;
+  }
+
+  .app-nav__menu--ouvert {
+    display: flex;
+  }
+
+  .app-nav__compte {
+    margin: 0.5rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--trait-bande);
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+/* Un visiteur n'a que trois liens : ils tiennent sans menu */
+@media (min-width: 620px) {
+  .app-nav--visiteur .app-nav__bouton {
+    display: none;
+  }
+
+  .app-nav--visiteur .app-nav__menu {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    padding-bottom: 0;
+  }
+
+  .app-nav--visiteur .app-nav__compte {
+    margin: 0 0 0 auto;
+    padding-top: 0;
+    border-top: none;
+    width: auto;
+  }
 }
 
 .role-choice {
@@ -59,12 +211,14 @@
   align-items: center;
   gap: 8px;
   padding: 20px;
-  border: 2px solid currentColor;
+  border: 2px solid var(--border);
+  background: var(--surface);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .role-card--selected {
-  border-color: #1a56db;
-  background: #eef2ff;
+  border-color: var(--choisi);
+  background: var(--accent-soft);
+  color: var(--text-h);
 }

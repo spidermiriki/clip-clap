@@ -123,6 +123,79 @@ class UserApiTest {
 				.isInstanceOf(UserNotFoundException.class);
 	}
 
+	@Test
+	void findAccounts_renvoieLesComptesDuPlusRecentAuPlusAncien() {
+		long ancien = insertUser("ancien@example.com", "zitadel-sub-ancien", true);
+		long recent = insertUser("recent@example.com", "zitadel-sub-recent");
+		jdbc.sql("UPDATE users SET created_at = now() - interval '1 day' WHERE id = :id").param("id", ancien).update();
+
+		List<UserAccountView> comptes = userApi.findAccounts();
+
+		assertThat(comptes).extracting(UserAccountView::id).containsSubsequence(recent, ancien);
+		assertThat(comptes).filteredOn(compte -> compte.id() == ancien).singleElement().satisfies(compte -> {
+			assertThat(compte.email()).isEqualTo("ancien@example.com");
+			assertThat(compte.role()).isEqualTo("CLIENT");
+			assertThat(compte.suspended()).isTrue();
+			assertThat(compte.createdAt()).isNotNull();
+		});
+	}
+
+	@Test
+	void suspend_compteActif_estSuspendu() {
+		long id = insertUser("dan@example.com", "zitadel-sub-dan");
+
+		userApi.suspend(id);
+
+		assertThat(userApi.findSuspendedIds(Set.of(id))).containsExactly(id);
+	}
+
+	@Test
+	void suspend_compteDejaSuspendu_neFaitRien() {
+		long id = insertUser("eve@example.com", "zitadel-sub-eve", true);
+
+		userApi.suspend(id);
+
+		assertThat(userApi.findSuspendedIds(Set.of(id))).containsExactly(id);
+	}
+
+	@Test
+	void suspend_compteAdmin_leveUneExceptionEtResteActif() {
+		long id = insertUser("admin@example.com", "zitadel-sub-admin");
+		jdbc.sql("UPDATE users SET role = 'ADMIN' WHERE id = :id").param("id", id).update();
+
+		assertThatThrownBy(() -> userApi.suspend(id)).isInstanceOf(AdminAccountNotSuspendableException.class);
+
+		assertThat(userApi.findSuspendedIds(Set.of(id))).isEmpty();
+	}
+
+	@Test
+	void suspend_compteInconnu_leveUserNotFoundException() {
+		assertThatThrownBy(() -> userApi.suspend(999_999L)).isInstanceOf(UserNotFoundException.class);
+	}
+
+	@Test
+	void reactivate_compteSuspendu_redevientActif() {
+		long id = insertUser("fay@example.com", "zitadel-sub-fay", true);
+
+		userApi.reactivate(id);
+
+		assertThat(userApi.findSuspendedIds(Set.of(id))).isEmpty();
+	}
+
+	@Test
+	void reactivate_compteDejaActif_neFaitRien() {
+		long id = insertUser("gus@example.com", "zitadel-sub-gus");
+
+		userApi.reactivate(id);
+
+		assertThat(userApi.findSuspendedIds(Set.of(id))).isEmpty();
+	}
+
+	@Test
+	void reactivate_compteInconnu_leveUserNotFoundException() {
+		assertThatThrownBy(() -> userApi.reactivate(999_999L)).isInstanceOf(UserNotFoundException.class);
+	}
+
 	private long insertUser(String email, String sub) {
 		return insertUser(email, sub, false);
 	}

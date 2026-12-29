@@ -6,8 +6,8 @@ Plateforme web de mise en relation entre créateurs visuels (photographes et vid
 
 | Nom | Modules dont il est responsable |
 |-----|--------------------------------|
-| Derouck Arredondo Francisco Homero | `creators`, `offerings`, `catalog`, `reputation`, `moderation`, `admin`, `notifications` (profil, albums, prestations, agenda, galerie, avis, signalements, back-office) |
-| Dassi Kouam Gedeon | `users`, `bookings` (authentification, réservations) |
+| Derouck Arredondo Francisco Homero | `creators`, `offerings`, `catalog`, `admin` (profil, albums, prestations, agenda, galerie, back-office) |
+| Dassi Kouam Gedeon | `users`, `bookings`, `reputation`, `moderation` (authentification, réservations, avis, signalements) |
 
 > Chaque module a un seul responsable ; l'autre membre relit ses pull requests. Détail dans le [plan de release](docs/plan-de-release.md#répartition-des-responsabilités).
 
@@ -48,14 +48,15 @@ Plateforme web de mise en relation entre créateurs visuels (photographes et vid
 
 ## Architecture
 
-Clic & Clap est un **monolithe modulaire** : un seul `.jar` Spring Boot, divisé en 9 modules métier (`users`, `creators`, `offerings`, `bookings`, `reputation`, `moderation`, `catalog`, `admin`, `notifications`).
+Clic & Clap est un **monolithe modulaire** : un seul `.jar` Spring Boot, divisé en 8 modules métier (`users`, `creators`, `offerings`, `bookings`, `reputation`, `moderation`, `catalog`, `admin`).
 
 Conventions clés :
 - Les données sont accédées via **`JdbcClient`** (pas de Spring Data JPA).
 - Chaque module expose son API à la racine du package ; tout le reste est dans `internal` et reste invisible pour les autres modules.
-- Les modules communiquent **par événements** (`publishEvent` / `@ApplicationModuleListener`) sauf quand une réponse immédiate est nécessaire (appel direct de l'API publique).
+- Les modules s'appellent par leur **API publique** quand une réponse immédiate est nécessaire. Un seul événement circule : `BookingStatusChanged`, publié par `bookings` (`publishEvent`) et écouté par `reputation` avec `@TransactionalEventListener` dans sa propre transaction (le module d'événements de Spring Modulith n'est pas utilisé).
 - La structure est vérifiée automatiquement par `ApplicationModules.of(ClipclapApplication.class).verify()` (test `ModularityTests`).
 - Une **tâche planifiée** (`@Scheduled`, toutes les heures) expire les demandes de réservation restées En attente 7 jours ou dont le créneau a commencé (#36).
+- `reputation` écoute l'événement `BookingStatusChanged` de `bookings` après le commit (`@TransactionalEventListener`, dans sa propre transaction) : passage à Terminée pour ouvrir l'avis (#45), demandes et réponses des créateurs pour le délai moyen de réponse (#163). Le module d'événements de Spring Modulith n'est pas inclus, d'où ce choix plutôt que `@ApplicationModuleListener`.
 
 Diagrammes C4 complets : [docs/architecture/architecture-c4.md](docs/architecture/architecture-c4.md)
 
@@ -198,7 +199,7 @@ Chaque release livrée reçoit un **tag de version** sur `main` (`v0.1`, `v0.2`,
 
 L'application est déployée en continu dès la séance 1 afin d'anticiper les problèmes d'hébergement.
 
-Le frontend (Vercel) et le backend (Render + PostgreSQL managé) sont déployés séparément (#5) : chaque appel `/api/...` passe donc d'un domaine à l'autre (cross-origin).
+Le frontend (Vercel) et le backend (Render, base PostgreSQL managée chez Neon) sont déployés séparément (#5) : chaque appel `/api/...` passe donc d'un domaine à l'autre (cross-origin).
 
 Variables d'environnement à définir en plus de celles listées plus haut :
 
@@ -207,6 +208,7 @@ Variables d'environnement à définir en plus de celles listées plus haut :
 | `VITE_API_BASE_URL` | Vercel | URL du service Render (`https://clip-clap-l93o.onrender.com`), vide en local |
 | `CORS_ALLOWED_ORIGIN_PATTERNS` | Render | Origines autorisées côté backend, séparées par des virgules (domaine de prod Vercel + pattern des previews **scopé à notre équipe**, ex. `https://clip-clap-gamma.vercel.app,https://clip-clap-*-homelos-projects.vercel.app`) — un motif non scopé laisserait n'importe quel projet Vercel nommé `clip-clap-xxx` passer le CORS |
 | `SPRING_PROFILES_ACTIVE` | Render | `demo` : charge les créateurs de démonstration (voir « Données de démonstration ») |
+| Connexion à la base (URL, utilisateur, mot de passe) | Render | Base PostgreSQL de production hébergée chez Neon (la base gratuite de Render a expiré). Renseignée dans le service Render, géré par Gedeon ; jamais versionnée |
 
 URL de production :
 

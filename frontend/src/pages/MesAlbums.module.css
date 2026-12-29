@@ -1,7 +1,7 @@
 .container {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
+  padding: 2rem 1.25rem 4rem;
 }
 
 .layout {
@@ -31,14 +31,15 @@
   text-align: left;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);
+  background: var(--surface);
   border-radius: 6px;
-  background: var(--bg);
   font: inherit;
   cursor: pointer;
 }
 
 .liste li button[aria-current='true'] {
-  border-color: var(--accent);
+  border-color: var(--choisi);
+  background: var(--accent-soft);
   font-weight: 600;
 }
 
@@ -74,6 +75,7 @@
 
 .entete {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
 }
@@ -90,7 +92,8 @@
   margin-top: 1rem;
   padding: 1.5rem;
   border: 2px dashed var(--border);
-  border-radius: 10px;
+  border-radius: 8px;
+  background: var(--surface);
   text-align: center;
   cursor: pointer;
 }
@@ -118,7 +121,7 @@
 }
 
 .error {
-  color: #dc2626;
+  color: var(--erreur);
 }
 
 .photo {

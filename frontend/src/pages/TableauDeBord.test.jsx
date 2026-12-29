@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { acceptBooking, completeBooking, getCreatorBookings, refuseBooking } from '../api/creatorBookings'
 import { getMyProfile } from '../api/creators'
+import { getReceivedReviews } from '../api/reviews'
 import TableauDeBord from './TableauDeBord'
 
 vi.mock('react-oidc-context', () => ({ useAuth: () => ({ user: { access_token: 'jeton' } }) }))
@@ -12,6 +13,18 @@ vi.mock('../api/creatorBookings', () => ({
   completeBooking: vi.fn(),
 }))
 vi.mock('../api/creators', () => ({ getMyProfile: vi.fn() }))
+vi.mock('../api/reviews', () => ({ getReceivedReviews: vi.fn() }))
+
+const SANS_AVIS = { averageRating: null, count: 0, averageResponseHours: null, reviews: [] }
+const AVEC_AVIS = {
+  averageRating: 3.5,
+  count: 2,
+  averageResponseHours: 5.25,
+  reviews: [
+    { id: 41, rating: 2, comment: 'Retard de 30 minutes', createdAt: '2027-02-10T10:00:00Z', updatedAt: null },
+    { id: 40, rating: 5, comment: 'Photos superbes', createdAt: '2027-01-10T10:00:00Z', updatedAt: null },
+  ],
+}
 
 const EN_ATTENTE = {
   id: 12,
@@ -50,6 +63,7 @@ describe('TableauDeBord (#32, wireframe 08)', () => {
     vi.mocked(refuseBooking).mockReset()
     vi.mocked(completeBooking).mockReset()
     vi.mocked(getMyProfile).mockReset().mockResolvedValue({ validationStatus: 'VALIDATED' })
+    vi.mocked(getReceivedReviews).mockReset().mockResolvedValue(SANS_AVIS)
   })
 
   afterEach(cleanup)
@@ -205,6 +219,7 @@ describe('TableauDeBord : « Marquer comme terminée » (#38, API de #37)', () =
       .mockResolvedValue(reponse([COMMENCEE, A_VENIR, TERMINEE, SANS_CRENEAU, EN_ATTENTE_PASSEE]))
     vi.mocked(completeBooking).mockReset()
     vi.mocked(getMyProfile).mockReset().mockResolvedValue({ validationStatus: 'VALIDATED' })
+    vi.mocked(getReceivedReviews).mockReset().mockResolvedValue(SANS_AVIS)
   })
 
   afterEach(() => {
@@ -262,6 +277,7 @@ describe('TableauDeBord : annulation tardive (#152, #35)', () => {
     vi.mocked(getCreatorBookings).mockReset()
       .mockResolvedValue(reponse([ANNULEE_TARDIVE, ANNULEE_GRATUITE, CONFIRMEE_MARQUEE]))
     vi.mocked(getMyProfile).mockReset().mockResolvedValue({ validationStatus: 'VALIDATED' })
+    vi.mocked(getReceivedReviews).mockReset().mockResolvedValue(SANS_AVIS)
   })
 
   afterEach(cleanup)
@@ -281,5 +297,59 @@ describe('TableauDeBord : annulation tardive (#152, #35)', () => {
     expect(ligne('Annulée à temps')).not.toHaveTextContent(MENTION)
     expect(ligne('Confirmée marquée')).not.toHaveTextContent(MENTION)
     expect(screen.getAllByText(MENTION)).toHaveLength(1)
+  })
+})
+
+describe('TableauDeBord — note, avis et délai de réponse (#179)', () => {
+  beforeEach(() => {
+    vi.mocked(getCreatorBookings).mockReset().mockResolvedValue(reponse())
+    vi.mocked(getMyProfile).mockReset().mockResolvedValue({ validationStatus: 'VALIDATED' })
+    vi.mocked(getReceivedReviews).mockReset().mockResolvedValue(AVEC_AVIS)
+  })
+
+  afterEach(cleanup)
+
+  it('affiche la note moyenne, le nombre d’avis et le délai moyen de réponse', async () => {
+    render(<TableauDeBord />)
+
+    const indicateurs = await screen.findByRole('list', { name: 'Indicateurs' })
+    const note = within(indicateurs).getByText('Note').closest('li')
+    expect(await within(note).findByText('3,5 / 5')).toBeInTheDocument()
+    expect(note).toHaveTextContent('2 avis')
+    expect(within(indicateurs).getByText('Délai moyen de réponse').nextSibling).toHaveTextContent('5,3 h')
+    expect(getReceivedReviews).toHaveBeenCalledWith('jeton')
+  })
+
+  it('liste les avis reçus du plus récent au plus ancien, sans donnée du client', async () => {
+    render(<TableauDeBord />)
+
+    const avis = within(await screen.findByRole('list', { name: 'Avis reçus' })).getAllByRole('listitem')
+    expect(avis).toHaveLength(2)
+    expect(avis[0]).toHaveTextContent('2 / 5 · 10 février 2027')
+    expect(avis[0]).toHaveTextContent('Retard de 30 minutes')
+    expect(avis[1]).toHaveTextContent('5 / 5 · 10 janvier 2027')
+  })
+
+  it('affiche « — » et « Aucun avis pour le moment. » sans avis ni réponse', async () => {
+    vi.mocked(getReceivedReviews).mockResolvedValue(SANS_AVIS)
+    render(<TableauDeBord />)
+
+    expect(await screen.findByText('Aucun avis pour le moment.')).toBeInTheDocument()
+    const indicateurs = screen.getByRole('list', { name: 'Indicateurs' })
+    expect(within(indicateurs).getByText('Note').nextSibling).toHaveTextContent('—')
+    expect(within(indicateurs).queryByText(/avis$/)).not.toBeInTheDocument()
+    expect(within(indicateurs).getByText('Délai moyen de réponse').nextSibling).toHaveTextContent('—')
+  })
+
+  it('garde les compteurs et les réservations si les avis ne se chargent pas', async () => {
+    vi.mocked(getReceivedReviews).mockRejectedValue({ status: 500, message: 'Erreur' })
+    render(<TableauDeBord />)
+
+    const indicateurs = await screen.findByRole('list', { name: 'Indicateurs' })
+    expect(within(indicateurs).getByText("Taux d'acceptation").nextSibling).toHaveTextContent(/^67\s?%$/)
+    expect(within(indicateurs).getByText('Note').nextSibling).toHaveTextContent('—')
+    expect(screen.getByText('Reportage mariage')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Avis reçus' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

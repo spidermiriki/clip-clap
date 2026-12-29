@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
+import LienRetour from '../components/LienRetour.jsx'
 import { getCreatorProfile } from '../api/catalog'
 import { getAvailableSlots } from '../api/availability'
 import { createBooking } from '../api/bookings'
@@ -124,7 +125,7 @@ export default function Reservation() {
     return (
       <main className={styles.container}>
         <p role="alert" className={styles.error}>{loadError}</p>
-        <Link to="/">Retour à la galerie</Link>
+        <LienRetour to="/">Retour à la galerie</LienRetour>
       </main>
     )
   }
@@ -133,16 +134,16 @@ export default function Reservation() {
     return (
       <main className={styles.container}>
         <h1>Réserver chez {profile.displayName}</h1>
-        <p className={styles.statut}>Statut : En attente</p>
+        <p className="statut" data-statut="EN_ATTENTE">Statut : En attente</p>
         <p>Votre demande a été envoyée à {profile.displayName}. Vous serez informé·e dès qu&apos;elle sera traitée.</p>
-        <Link to={`/createurs/${userId}`}>Retour au profil</Link>
+        <LienRetour to={`/createurs/${userId}`}>Retour au profil</LienRetour>
       </main>
     )
   }
 
   return (
     <main className={styles.container}>
-      <Link to={`/createurs/${userId}`} className={styles.retour}>← Profil de {profile.displayName}</Link>
+      <LienRetour to={`/createurs/${userId}`}>Retour au profil</LienRetour>
       <h1>Réserver chez {profile.displayName}</h1>
       {error && <p role="alert" className={styles.error}>{error}</p>}
 

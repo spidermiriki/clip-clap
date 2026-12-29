@@ -1,18 +1,12 @@
 import { useEffect, useState } from 'react'
 import { getStats } from '../api/catalog'
+import { formatDelai } from '../format'
 import styles from './StatsAccueil.module.css'
 
 const NOMBRE = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 1 })
 
 function pluriel(n, singulier, plurielTexte) {
   return n > 1 ? plurielTexte : singulier
-}
-
-/** « 45 min », « 5 h », « 2 j » : unité adaptée au délai moyen de réponse. */
-function formatDelai(heures) {
-  if (heures < 1) return `${Math.max(1, Math.round(heures * 60))} min`
-  if (heures < 48) return `${NOMBRE.format(heures)} h`
-  return `${NOMBRE.format(heures / 24)} j`
 }
 
 /**

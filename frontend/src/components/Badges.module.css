@@ -1,0 +1,32 @@
+.badges {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.badges li {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  cursor: help;
+}
+
+.NOUVEAU {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.TOP_CREATEUR {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.REPONSE_RAPIDE {
+  background: #dcfce7;
+  color: #166534;
+}

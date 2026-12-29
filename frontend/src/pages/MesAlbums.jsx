@@ -189,7 +189,7 @@ export default function MesAlbums() {
                 <>
                   <h2>{album.name}</h2>
                   <button type="button" onClick={() => setRenommage(album.name)}>Renommer</button>
-                  <button type="button" onClick={supprimerAlbum}>Supprimer l&apos;album</button>
+                  <button type="button" className="bouton-danger" onClick={supprimerAlbum}>Supprimer l&apos;album</button>
                 </>
               ) : (
                 <form onSubmit={handleRenommer} className={styles.renommer}>

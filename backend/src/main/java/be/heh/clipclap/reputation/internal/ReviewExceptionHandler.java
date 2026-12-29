@@ -36,6 +36,11 @@ class ReviewExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Avis supprimé par la modération", ex.getMessage());
     }
 
+    @ExceptionHandler(NotACreatorException.class)
+    ResponseEntity<ProblemDetail> handleNotACreator(NotACreatorException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Réservé aux créateurs", ex.getMessage());
+    }
+
     @ExceptionHandler(UserNotFoundException.class)
     ResponseEntity<ProblemDetail> handleUserNotFound(UserNotFoundException ex) {
         return problem(HttpStatus.NOT_FOUND, "Utilisateur inconnu", ex.getMessage());
