@@ -29,13 +29,15 @@ class ReviewService implements ReputationApi {
 
     private final ReviewRepository reviews;
     private final BookingResponseRepository responses;
+    private final BadgeRepository badges;
     private final Clock clock;
 
     // @Qualifier : offeringsClock est @Primary et l'emporterait sur le nom du paramètre
-    ReviewService(ReviewRepository reviews, BookingResponseRepository responses,
+    ReviewService(ReviewRepository reviews, BookingResponseRepository responses, BadgeRepository badges,
             @Qualifier("reputationClock") Clock reputationClock) {
         this.reviews = reviews;
         this.responses = responses;
+        this.badges = badges;
         this.clock = reputationClock;
     }
 
@@ -108,6 +110,17 @@ class ReviewService implements ReputationApi {
                 ? null
                 : liste.stream().mapToInt(PublicReview::rating).average().orElseThrow();
         return new CreatorReviews(moyenne, liste.size(), liste);
+    }
+
+    /**
+     * Avis reçus et délai moyen de réponse du créateur connecté (#179). Le délai vient de la même
+     * requête que le badge « Réponse rapide » : les deux chiffres concordent toujours.
+     */
+    @Transactional(readOnly = true)
+    ReceivedReviews avisRecus(long creatorId) {
+        CreatorReviews avis = findCreatorReviews(creatorId);
+        return new ReceivedReviews(avis.averageRating(), avis.count(), badges.averageResponseHours(creatorId),
+                avis.reviews());
     }
 
     @Override

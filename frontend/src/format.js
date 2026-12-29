@@ -29,6 +29,15 @@ export function parsePrix(saisie) {
   return /^\d+(\.\d{1,2})?$/.test(texte) ? Number(texte) : null
 }
 
+const NOMBRE = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 1 })
+
+/** « 45 min », « 5,2 h », « 2 j » : unité adaptée au délai moyen de réponse (accueil #76, tableau de bord #179). */
+export function formatDelai(heures) {
+  if (heures < 1) return `${Math.max(1, Math.round(heures * 60))} min`
+  if (heures < 48) return `${NOMBRE.format(heures)} h`
+  return `${NOMBRE.format(heures / 24)} j`
+}
+
 /** 45 → « 45 min », 60 → « 1 h », 90 → « 1 h 30 » */
 export function formatDuree(minutes) {
   const heures = Math.floor(minutes / 60)

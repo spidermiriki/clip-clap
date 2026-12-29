@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCreneau, formatDuree, formatPrix, parsePrix, STATUTS_RESERVATION } from './format'
+import { formatCreneau, formatDelai, formatDuree, formatPrix, parsePrix, STATUTS_RESERVATION } from './format'
 
 describe('formats (#27)', () => {
   it('affiche une durée en heures et minutes', () => {
@@ -47,5 +47,15 @@ describe('formats (#27)', () => {
       EXPIREE: 'Expirée',
       TERMINEE: 'Terminée',
     })
+  })
+})
+
+describe('formatDelai (#76, #179)', () => {
+  it('choisit l’unité selon le délai', () => {
+    expect(formatDelai(0.25)).toBe('15 min')
+    expect(formatDelai(0.001)).toBe('1 min')
+    expect(formatDelai(5.25)).toBe('5,3 h')
+    expect(formatDelai(47)).toBe('47 h')
+    expect(formatDelai(60)).toBe('2,5 j')
   })
 })

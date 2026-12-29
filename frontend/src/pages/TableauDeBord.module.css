@@ -93,3 +93,31 @@
   color: var(--erreur);
   font-weight: 600;
 }
+
+/* Avis reçus (#179), sur le modèle de la liste du profil public */
+.avis {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.avis > li {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 8px;
+}
+
+.avis p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.avis .noteAvis {
+  color: var(--text-h);
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
