@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getJson } from './api'
@@ -102,5 +102,48 @@ describe('App — compte local à la connexion (#97)', () => {
     expect(await screen.findByText('Contenu de la page')).toBeInTheDocument()
     expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('/api/users/me'), expect.any(Error))
     consoleError.mockRestore()
+  })
+})
+
+describe('App — compte suspendu (#174)', () => {
+  afterEach(cleanup)
+
+  const suspendu = () => Object.assign(new Error('Erreur 403'), { status: 403, title: 'Compte suspendu' })
+
+  it('affiche « Votre compte est suspendu » à la place des pages, avec la déconnexion', async () => {
+    vi.mocked(getJson).mockReset().mockRejectedValue(suspendu())
+    mockAuth = connecte('sub-suspendu', 'jeton')
+
+    render(arbre())
+
+    expect(await screen.findByRole('heading', { name: 'Votre compte est suspendu' })).toBeInTheDocument()
+    expect(screen.queryByText('Contenu de la page')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Galerie' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
+    expect(mockAuth.signoutRedirect).toHaveBeenCalled()
+  })
+
+  it('un autre 403 ne bloque pas les pages', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(getJson).mockReset().mockRejectedValue(Object.assign(new Error('Erreur 403'), { status: 403, title: 'Forbidden' }))
+    mockAuth = connecte('sub-403', 'jeton')
+
+    render(arbre())
+
+    expect(await screen.findByText('Contenu de la page')).toBeInTheDocument()
+    expect(screen.queryByText('Votre compte est suspendu')).not.toBeInTheDocument()
+    consoleError.mockRestore()
+  })
+
+  it('un autre utilisateur connecté ensuite dans le même navigateur retrouve les pages', async () => {
+    vi.mocked(getJson).mockReset().mockRejectedValueOnce(suspendu()).mockResolvedValue({ id: 2, role: 'CLIENT' })
+    mockAuth = connecte('sub-suspendu-2', 'jeton')
+    const { rerender } = render(arbre())
+    await screen.findByRole('heading', { name: 'Votre compte est suspendu' })
+
+    mockAuth = connecte('sub-actif', 'jeton-2')
+    rerender(arbre())
+
+    expect(await screen.findByText('Contenu de la page')).toBeInTheDocument()
   })
 })

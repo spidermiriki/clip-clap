@@ -115,7 +115,7 @@ Correspondance entre chaque scénario et les tests qui le vérifient (audit du 2
 | 37 | `BadgeServiceTest` (`delaiMoyenSousVingtQuatreHeures_…`, `delaiMoyenDeVingtQuatreHeures_…`, `demandesSansReponse_…`) | `Badges.test`, `ProfilPublic.test` | Strictement moins de 24 h ; demandes sans réponse ignorées |
 | 38 | `BadgeServiceTest` (`deuxPrestationsTerminees_…`, `troisPrestationsTerminees_…`), `GalleryControllerTest` (badges du profil public) | `Badges.test`, `ProfilPublic.test` | |
 | 38 bis | `ReceivedReviewsControllerTest` | `TableauDeBord.test` (section « #179 »), `format.test` (`formatDelai`) | Délai calculé par la requête du badge « Réponse rapide » ; route réservée aux créateurs (403) |
-| 39 | `UserApiTest` (`suspend_…`, `reactivate_…`), `SuspendedAccountIT` | — | API du module `users` ; écran et routes du back-office à venir (#177) |
+| 39 | `AdminSuspensionIT` (de bout en bout : suspension, 403 « Compte suspendu », retrait de la galerie, réactivation), `AdminUserControllerTest`, `UserApiTest` (`suspend_…`, `reactivate_…`), `SuspendedAccountIT` | `ComptesAdmin.test`, `App.test` (page « compte suspendu »), `api.test` | Un compte administrateur ne peut pas être suspendu (409) |
 | 39 bis | `AdminStatsControllerTest` | `StatistiquesAdmin.test`, `BackOffice.test` | |
 | 40 | `OfferingControllerTest` (section « Scénario 40 ») ; `BookingForeignKeysTest` (prestation d'une réservation refusée : suppression permise) | `MesPrestations.test` | |
 

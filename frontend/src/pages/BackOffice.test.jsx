@@ -15,6 +15,8 @@ vi.mock('../api/admin', () => ({
   rejectCreator: vi.fn(),
   // Catégories (#50) : couvertes par CategoriesAdmin.test.jsx
   listAdminCategories: vi.fn(async () => []),
+  // Comptes (#174) : couverts par ComptesAdmin.test.jsx
+  listUsers: vi.fn(async () => []),
 }))
 // Contenus signalés (#46) : couverts par SignalementsAdmin.test.jsx, ici sans signalement
 vi.mock('../api/reports', () => ({ listReportedContents: vi.fn(async () => []) }))

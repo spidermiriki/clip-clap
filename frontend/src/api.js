@@ -12,7 +12,10 @@ async function request(path, { method = 'GET', token, body } = {}) {
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
   if (!response.ok) {
-    throw new Error(`Erreur ${response.status}`)
+    // status et title (ProblemDetail) permettent de reconnaître une erreur précise, par exemple
+    // le 403 « Compte suspendu » (#174) ; le message reste le même pour les appelants existants
+    const problem = await response.json().catch(() => null)
+    throw Object.assign(new Error(`Erreur ${response.status}`), { status: response.status, title: problem?.title })
   }
   return response.status === 204 ? null : response.json()
 }

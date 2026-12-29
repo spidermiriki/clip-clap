@@ -172,7 +172,7 @@ Zoom sur la boîte **Backend** (`App: Spring Boot`), comme le niveau 3 « Publis
 
 | Module | Responsabilités | API publique |
 |--------|-----------------|--------------|
-| users | Comptes locaux (créés depuis le jeton Zitadel), rôles (client / créateur / admin), sécurité de l'API, comptes suspendus (suspension par l'admin : #174, en cours) | `UserApi` |
+| users | Comptes locaux (créés depuis le jeton Zitadel), rôles (client / créateur / admin), sécurité de l'API, suspension et réactivation des comptes par l'admin (#174), refus des requêtes d'un compte suspendu (403 « Compte suspendu ») | `UserApi` |
 | creators | Profil créateur (bio, ville, pays, zones, types de prestation), validation par l'admin, albums, photos et vidéos (Cloudinary) | `CreatorProfileService`, `AlbumService` |
 | offerings | Prestations à prix fixe, options payantes, agenda (créneaux, préavis, marge) | `OfferingApi`, `AvailabilityApi` ; interfaces implémentées par `bookings` : `BookedPeriodsProvider`, `OfferingUsageChecker`, `SlotUsageChecker` |
 | bookings | Réservation simple et pack, total et promo 5 % / 10 %, anti-collision, atomicité, statuts, annulation tardive, journal des statuts, expiration à 7 jours (`@Scheduled`) ; publie `BookingStatusChanged` | `BookingApi`, `BookingStatusChanged` |
@@ -204,7 +204,7 @@ Relations relevées dans les imports du code (décembre 2026). Tous les modules 
 | admin | moderation | Traite les signalements |
 | admin | catalog | Gère les catégories (`CategoryService`) |
 | admin | bookings | Compte les réservations par statut (statistiques) |
-| admin | users | Compte les utilisateurs par rôle (statistiques) ; suspendra et réactivera les comptes (#174, en cours) |
+| admin | users | Compte les utilisateurs par rôle (statistiques) ; liste, suspend et réactive les comptes (#174) |
 | chaque module | Database | Lit et écrit dans (`JdbcClient`) |
 
 > Le graphe de dépendances est **sans cycle** (vérifié par `ModularityTests`) : `users` ← `creators` ← `offerings` ← `bookings` ← `reputation` ← `moderation`, avec `admin` tout en haut. `catalog` dépend de `users`, `creators`, `offerings` et `reputation` ; seul `admin` dépend de `catalog` (gestion des catégories, #50). `bookings` ne connaît pas `reputation` : il publie `BookingStatusChanged` sans savoir qui l'écoute.

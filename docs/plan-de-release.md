@@ -112,10 +112,8 @@
 ### v1.0 — Séances 10 à 11
 **Objectif :** Version finale prête pour la livraison.
 
-> **État au 28/12/2026.** Les cases cochées sont mergées dans `main` (issue, puis PR entre parenthèses).
-> En revue : nouveau design (#181, PR #182).
-> En cours : tests complets (#175, PR #176), suspension des comptes (#174, PR #177, attend l'API du module `users`).
-> À faire : tableau de bord créateur (#179, après #182, qui modifie aussi `TableauDeBord.jsx`).
+> **État au 29/12/2026.** Les cases cochées sont mergées dans `main` (issue, puis PR entre parenthèses).
+> En revue : suspension des comptes, partie back-office (#174, PR #177 ; l'API du module `users` est mergée, PR #184).
 
 #### Séance 10
 - [x] **(Francisco)** API de traitement des signalements (module `moderation`) et boutons du back-office : supprimer le contenu ou lever le signalement (#48, PR #170 ; l'écran séparé #49 a été fermé)
@@ -124,12 +122,12 @@
 - [x] **(Francisco)** Statistiques admin (nombre d'utilisateurs par rôle, réservations par statut, créateurs validés / en attente) (#52, PR #172)
 
 #### Séance 11
-- [ ] **(Gedeon + Francisco)** Suspension et réactivation d'un compte : API du module `users` (Gedeon), écran et routes du back-office (Francisco) (#174, PR #177 en cours) — scénario 39
-- [ ] **(Francisco)** Note, avis et délai de réponse sur le tableau de bord créateur (#179)
-- [ ] Tests complets : chaque scénario de [tests.md](tests.md) relié à ses tests automatisés (#175, PR #176 en cours)
+- [ ] **(Gedeon + Francisco)** Suspension et réactivation d'un compte : API du module `users` (Gedeon, PR #184), écran et routes du back-office (Francisco, PR #177 en revue) (#174) — scénario 39
+- [x] **(Francisco)** Note, avis et délai de réponse sur le tableau de bord créateur (#179, PR #183)
+- [x] Tests complets : chaque scénario de [tests.md](tests.md) relié à ses tests automatisés (#175, PR #176)
 - [ ] Corrections de bugs
 - [x] Documentation finale mise à jour, alignée sur le code (#178, PR #180)
-- [ ] **(Gedeon)** Nouveau design, avec trois palettes au choix (#181, PR #182 en revue)
+- [x] **(Gedeon)** Nouveau design, avec trois palettes au choix (#181, PR #182)
 - [ ] **Déploiement v1.0 + validation finale**
 
 ---
