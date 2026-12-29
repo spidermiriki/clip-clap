@@ -146,14 +146,14 @@ Pour chaque release, une version est considérée comme livrée si et seulement 
 
 ## Répartition des responsabilités
 
-Le travail est réparti **par module** du monolithe modulaire : chaque module a un seul responsable, qui en écrit le code backend et les pages frontend associées. L'autre membre relit les pull requests. Les modules communiquent uniquement via leur API publique ou par événements (vérifié par `ModularityTests`), ce qui évite de modifier les mêmes fichiers en parallèle.
+Le travail est réparti **par module** du monolithe modulaire : chaque module a un seul responsable, qui en écrit le code backend et les pages frontend associées, sauf changement de responsable indiqué dans le [journal des modifications](#journal-des-modifications). L'autre membre relit les pull requests. Les modules communiquent uniquement via leur API publique ou par événements (vérifié par `ModularityTests`), ce qui évite de modifier les mêmes fichiers en parallèle.
 
 | Module | Responsable | Contenu |
 |--------|-------------|---------|
 | `users` | Dassi Kouam Gedeon | Inscription, connexion, rôles, sécurité, suspension des comptes |
 | `bookings` | Dassi Kouam Gedeon | Réservation simple et multiple, total et promo, acceptation et refus, anti-collision, annulation, expiration, statut Terminée, journal des changements de statut |
-| `reputation` | Derouck Arredondo Francisco Homero | Avis, notes, badges automatiques |
-| `moderation` | Derouck Arredondo Francisco Homero | Signalements des avis et des médias |
+| `reputation` | Dassi Kouam Gedeon | Avis, notes, badges automatiques |
+| `moderation` | Dassi Kouam Gedeon | Signalements des avis et des médias |
 | `creators` | Derouck Arredondo Francisco Homero | Profil créateur (bio, pays, zones), albums, upload des médias, statut de validation |
 | `offerings` | Derouck Arredondo Francisco Homero | Prestations à prix fixe, options payantes, agenda, disponibilités, préavis minimum, marge entre rendez-vous |
 | `catalog` | Derouck Arredondo Francisco Homero | Galerie publique, filtres, gestion des catégories |
@@ -199,3 +199,4 @@ Le travail est réparti **par module** du monolithe modulaire : chaque module a 
 | 2026-12-23 | v0.3 | **Fonctionnalités de la v0.3 mergées ou en revue** : packs (#41, #43, #44), avis (#45), signalements (#46), statistiques de l'accueil (#76, complétées par #163) ; livraison suivie dans #47 | Base de production passée de Render à Neon après l'expiration de la base gratuite de Render |
 | 2026-12-25 | v1.0 | **Badges automatiques** (#51) attribués à Francisco, responsable du module `reputation` (la ligne de la séance 10 indiquait Gedeon) ; **statistiques admin** (#52) rouvertes, car fermées le 03/12 sans PR alors que la fonctionnalité n'existait pas | Faire correspondre le plan au tableau des modules et à l'assignation des issues |
 | 2026-12-25 | v1.0 | **Module `notifications` retiré** (#178) : il ne contenait que `package-info.java`, aucune fonctionnalité n'en dépendait, et le service d'e-mails sort du périmètre. Ajouts à la séance 11 : suspension des comptes (#174), tableau de bord créateur (#179), tests complets (#175) et documentation finale (#178) | Audit du 25/12 : scénario 39 sans fonctionnalité, « Note — » codée en dur sur le tableau de bord, documentation en retard sur le code |
+| 2026-12-29 | v1.0 | Changement de responsable : les modules `reputation` et `moderation` passent de Francisco à **Gedeon** | Décision du binôme |
