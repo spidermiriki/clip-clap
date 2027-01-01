@@ -55,8 +55,7 @@
 ### v0.2 — Séances 5 à 7
 **Objectif :** Le flux de réservation complet avec agenda et anti-collision.
 
-> **État au 13/12/2026.** Toutes les fonctionnalités de la v0.2 sont mergées dans `main` (issue, puis PR entre parenthèses).
-> Reste la livraison (#40) : tests sur le déploiement, puis tag `v0.2`.
+> **Livrée.** Toutes les fonctionnalités de la v0.2 sont mergées dans `main` (issue, puis PR entre parenthèses). Tests sur le déploiement réalisés, tag `v0.2` sur le merge de #156 et release publiée le 23/12/2026 (#40).
 
 #### Séance 5
 - [x] **(Francisco)** Création de prestations à prix fixe par le créateur (nom, durée, prix, options payantes), affichées sur le profil public à la place des tarifs indicatifs (#27, PR #119) ; catégorie d'une prestation (#123, PR #124)
@@ -84,15 +83,14 @@
 - [x] **(Gedeon)** Journal des changements de statut (qui, quand, de quel statut vers quel statut) : base du module `bookings` (#39, PR #126), complétée par `ON DELETE SET NULL` sur la prestation et le créneau (#133, PR #134)
 - [x] **(Francisco)** Correction : compte local créé quand le rôle n'est que dans userinfo, et non dans le jeton d'accès ; sans lui, les réservations répondaient 404 (#146, PR #147)
 - [x] **(Gedeon)** Identification de l'utilisateur connecté centralisée dans `UserApi`, à la place des trois `CurrentUser` dupliqués dans `creators`, `offerings` et `bookings` (#127, PR #155)
-- [ ] **Déploiement v0.2 + tests** (#40)
+- [x] **Déploiement v0.2 + tests** (#40)
 
 ---
 
 ### v0.3 — Séances 8 à 9
 **Objectif :** Réservations avancées et réputation.
 
-> **État au 25/12/2026.** Toutes les fonctionnalités de la v0.3 sont mergées dans `main` (issue, puis PR entre parenthèses).
-> Reste la livraison (#47) : déploiement, tests sur le déploiement (scénarios 25 à 32 bis), puis tag `v0.3`.
+> **Livrée le 01/01/2027.** Toutes les fonctionnalités de la v0.3 sont mergées dans `main` (issue, puis PR entre parenthèses). Tests sur le déploiement réussis (scénarios 25 à 32 bis, voir [tests.md](tests.md#résultats-sur-le-déploiement)), tag `v0.3` sur le merge de #169 (#47).
 
 #### Séance 8
 - [x] **(Gedeon)** Réservation multiple : sélectionner plusieurs créneaux en une seule fois (#41, PR #157) ; marge entre les créneaux d'un pack et ordre d'insertion contre l'interblocage (PR #162)
@@ -105,7 +103,7 @@
 - [x] **(Francisco)** Bouton « Signaler » sur les avis et les médias, contenus signalés dans le back-office (#46, PR #159)
 - [x] **(Francisco)** Statistiques publiques de la page d'accueil : créateurs actifs, prestations terminées, note moyenne, délai de réponse (#76, PR #160 pour les créateurs actifs ; #163, PR #164 pour les trois autres chiffres)
 - [x] **(Francisco et Gedeon)** Avertissements oxlint `set-state-in-effect` supprimés et règle passée en erreur (#138, PR #161, #165, #168)
-- [ ] **Déploiement v0.3 + tests** (#47)
+- [x] **Déploiement v0.3 + tests** (#47)
 
 ---
 
@@ -198,3 +196,4 @@ Le travail est réparti **par module** du monolithe modulaire : chaque module a 
 | 2026-12-25 | v1.0 | **Badges automatiques** (#51) attribués à Francisco, responsable du module `reputation` (la ligne de la séance 10 indiquait Gedeon) ; **statistiques admin** (#52) rouvertes, car fermées le 03/12 sans PR alors que la fonctionnalité n'existait pas | Faire correspondre le plan au tableau des modules et à l'assignation des issues |
 | 2026-12-25 | v1.0 | **Module `notifications` retiré** (#178) : il ne contenait que `package-info.java`, aucune fonctionnalité n'en dépendait, et le service d'e-mails sort du périmètre. Ajouts à la séance 11 : suspension des comptes (#174), tableau de bord créateur (#179), tests complets (#175) et documentation finale (#178) | Audit du 25/12 : scénario 39 sans fonctionnalité, « Note — » codée en dur sur le tableau de bord, documentation en retard sur le code |
 | 2026-12-29 | v1.0 | Changement de responsable : les modules `reputation` et `moderation` passent de Francisco à **Gedeon** | Décision du binôme |
+| 2027-01-01 | v0.2, v0.3 | **v0.2 et v0.3 livrées** : tests sur le déploiement de la v0.3 réussis (scénarios 25 à 32 bis ; le 31 n'est pas testable en ligne) ; tag `v0.3` posé sur le merge de #169, comme `v0.2` sur celui de #156 | Clôture des livraisons #40 et #47 ; les tests ont porté sur la version déployée, qui contient déjà la v1.0 |

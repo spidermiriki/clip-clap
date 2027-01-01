@@ -129,6 +129,21 @@ Correspondance entre chaque scénario et les tests qui le vérifient (audit du 2
 
 ---
 
+## Résultats sur le déploiement
+
+Tests manuels sur https://clip-clap-gamma.vercel.app, avec des comptes client, créateur et admin de test.
+
+### v0.3 — 01/01/2027 (#47)
+
+| # | Résultat | Remarque |
+|---|----------|----------|
+| 25, 26 | OK | Total, réduction de 5 % puis 10 %, prix réduit enregistré sur chaque réservation du pack |
+| 27 | OK | Pack refusé en entier quand un de ses créneaux est pris entre-temps |
+| 28, 29, 30 | OK | Avis visible sur le profil public ; pas de formulaire sans prestation terminée ni pour un deuxième avis |
+| 31 | Non testable en ligne | Demande une prestation terminée depuis plus de 30 jours ; couvert par `ReviewControllerTest` (horloge figée) |
+| 32 | OK | Signalement visible dans le back-office |
+| 32 bis | OK | Chiffres de l'accueil affichés |
+
 ## Notes
 
 - Les tests manuels (scénarios 1 à 40, dont 32 bis et 39 bis) sont réalisés sur l'environnement déployé en ligne à la fin de chaque release.
